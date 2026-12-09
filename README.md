@@ -132,7 +132,7 @@ Ugyanígy működik GitHub Pages-ről vagy bármilyen statikus tárhelyről — 
     ugyelet-logika.js      közös logika (adat-összeállítás, riasztási szabályok); a lap és a Worker is ezt használja
     manifest.webmanifest   telepíthetőség (PWA)
     sw.js                  service worker: csak a saját fájlokat tárolja, offline tartalék
-    icon.svg, icon-*.png   alkalmazásikon
+    icon.svg, icon-*.png   logó és alkalmazásikon: szélmérő-szerű mutató, a borostyán ív a küszöb fölötti tartomány
     tests/riasztas.test.js a riasztási logika tesztjei: node tests/riasztas.test.js
     worker/                Cloudflare Worker: hivatalos figyelmeztetések és push
                            (tesztek: node --test worker/test/*.test.js;
