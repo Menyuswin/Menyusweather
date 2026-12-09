@@ -70,7 +70,7 @@ A lap `fetch()`-csel közvetlenül két Open-Meteo végpontot hív, kliens oldal
 - **Geokódolás** (`geocoding-api.open-meteo.com`) — helynévből koordináta,
   többértelmű találatoknál (pl. Budapest/Georgia) felkínálja az alternatívákat.
 - **Előrejelzés** (`api.open-meteo.com/v1/forecast`) — aktuális mérés, 7 napos
-  napi bontás, 12 órás óránkénti bontás, plusz 14 nap visszamenőleg a
+  napi bontás, 72 órás óránkénti bontás, plusz 14 nap visszamenőleg a
   csapadékmentes napok sorozatának számításához (`past_days`).
 
 Nincs szerver, nincs fiók, nincs API-kulcs — az Open-Meteo ingyenes, nem
