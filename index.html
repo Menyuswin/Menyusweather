@@ -520,12 +520,12 @@
   </details>
 
   <footer class="foot">
-    <p class="official-credit">Hivatalos figyelmeztetések: HungaroMet, a <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">MeteoAlarm</a> (EUMETNET) közvetítésével, régiónként. Régióhatárok: © EuroGeographics for the administrative boundaries. Time delays between this website and the <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a> website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a>. Magyarul: ez az oldal késhet a www.meteoalarm.org-hoz képest; a legfrissebb hivatalos figyelmeztetések ott olvashatók.</p>
+    <p class="official-credit">Ikonok: <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC licenc). Források és licencek: <a href="https://github.com/Menyuswin/Menyusweather/blob/main/HARMADIK-FELEK.md" target="_blank" rel="noopener">HARMADIK-FELEK.md</a>. Hivatalos figyelmeztetések: HungaroMet, a <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">MeteoAlarm</a> (EUMETNET) közvetítésével, régiónként. Régióhatárok: © EuroGeographics for the administrative boundaries. Time delays between this website and the <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a> website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a>. Magyarul: ez az oldal késhet a www.meteoalarm.org-hoz képest; a legfrissebb hivatalos figyelmeztetések ott olvashatók.</p>
     <details class="fold rules-fold" data-fold="szabalyok">
       <summary><h3 style="display:inline">Mikor jelez az oldal — <span id="rules-profile"></span> profil</h3></summary>
       <ul id="rules" style="margin-top:8px"></ul>
     </details>
-    <p>Az adat forrása az <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> nyilvános, kulcs nélküli API-ja; a lap közvetlenül a böngésződből kéri le, fiók nélkül. A hivatalos figyelmeztetéseket és az értesítéseket egy kis saját szerver (Cloudflare Worker) közvetíti. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
+    <p>Időjárás-adat: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; az oldal feldolgozza: riasztásokat és grafikonokat számol belőle). Levegőminőség és pollen: CAMS European air quality forecasts, ENSEMBLE data, Copernicus Atmosphere Monitoring Service (CAMS), az Open-Meteo közvetítésével. Az Open-Meteo nyilvános, kulcs nélküli API; a lap közvetlenül a böngésződből kéri le, fiók nélkül. A hivatalos figyelmeztetéseket és az értesítéseket egy kis saját szerver (Cloudflare Worker) közvetíti. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
   </footer>
 </div>
 <div id="tip" role="status" aria-live="polite"></div>
@@ -747,7 +747,10 @@
     if (code >= 95) return "thunder";
     return "cloud";
   }
-  // Ikonok: Lucide-stílusú (ISC licenc) vonalrajzok, 24×24-es rácson.
+  // Ikonok: Lucide alapján, 24×24-es rácson. Lucide – ISC License, Copyright (c) 2026 Lucide Icons and Contributors.
+  // Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby
+  // granted, provided that the above copyright notice and this permission notice appear in all copies.
+  // THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES. A teljes szöveg: HARMADIK-FELEK.md.
   var CLOUD = "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z";
   var CLOUD_HI = "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242";
   var WX_PATHS = {
@@ -1011,7 +1014,7 @@
     }
     h += "</div>";
     card.innerHTML = h;
-    $("air-note").textContent = "tájékoztató modelladat · a pollen határai fajonként eltérnek";
+    $("air-note").textContent = "modelladat (CAMS, Copernicus) · a pollenhatárok fajonként eltérnek";
   }
 
   // közös óra-tooltip az idővonalhoz és a 48 órás grafikonhoz

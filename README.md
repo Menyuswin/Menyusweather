@@ -124,6 +124,7 @@ Ugyanígy működik GitHub Pages-ről vagy bármilyen statikus tárhelyről — 
                            (tesztek: node --test worker/test/*.test.js;
                            helyben: cd worker && npx wrangler dev --test-scheduled)
     README.md              ez a leírás
+    HARMADIK-FELEK.md      adatforrások, ikonok, betűtípus: licencek és forrásjelölés
 
 A laphoz nincs build-lépés és nincs függőség: az egyetlen külső erőforrás a Google Fonts
 (IBM Plex Sans / Sans Condensed / Mono) és az Open-Meteo API-k (előrejelzés,
