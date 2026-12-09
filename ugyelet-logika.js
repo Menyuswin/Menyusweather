@@ -144,7 +144,11 @@
     var dScore = clamp01(dryDays / 14);
     var avg = tScore * 0.3 + wScore * 0.25 + hScore * 0.25 + dScore * 0.2;
     var fokozat = Math.max(1, Math.min(5, 1 + Math.round(avg * 4)));
-    return { fokozat: fokozat, cimke: FIRE_LABEL[fokozat], biztos: true,
+    // Hideg vagy nedves időben a növényzet nem gyullad könnyen: ilyenkor a szél önmagában nem emeli az indexet.
+    var humid = now.paratartalom_pct != null && now.paratartalom_pct >= 70;
+    var hideg = todayMax < 10, nedves = dryDays === 0 && humid;
+    if (hideg || nedves) fokozat = 1;
+    return { fokozat: fokozat, cimke: FIRE_LABEL[fokozat], biztos: true, ok: hideg ? "hideg" : nedves ? "nedves" : null,
       reszek: { homerseklet: tScore, szel: wScore, szarazsag: hScore, szaraz_napok: dScore } };
   }
   function assemble(place, om) {

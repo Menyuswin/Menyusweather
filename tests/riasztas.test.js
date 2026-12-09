@@ -171,3 +171,13 @@ y("összefoglaló: soronként a figyelmeztetések és riasztások", () => {
   assert(timelineSummary([hour("2026-07-10T10:00")], PROFILES.altalanos).includes("egyik sor sem"));
 });
 console.log(z + " összefoglaló-teszt lefutott.");
+
+// Tűzveszély: hideg vagy nedves időben 1-es, nyáron a szél és a szárazság emeli.
+{
+  const { fireDanger } = api;
+  assert.strictEqual(fireDanger({ szellokes_kmh: 60, paratartalom_pct: 88 }, 3, 0).fokozat, 1);
+  assert.strictEqual(fireDanger({ szellokes_kmh: 60, paratartalom_pct: 40 }, 8, 10).ok, "hideg");
+  assert.strictEqual(fireDanger({ szellokes_kmh: 22, paratartalom_pct: 85 }, 25, 0).ok, "nedves");
+  assert.ok(fireDanger({ szellokes_kmh: 50, paratartalom_pct: 25 }, 34, 12).fokozat >= 4);
+  console.log("4 tűzveszély-teszt lefutott.");
+}
