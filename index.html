@@ -131,6 +131,8 @@
     border: 1px solid var(--line); background: var(--surface); color: var(--ink);
     padding: 9px 14px;
   }
+  button.geo { display: inline-flex; align-items: center; gap: 7px; }
+  .geo-ico { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
   button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
   button:hover { border-color: var(--accent); }
   :where(a, button, input, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -172,7 +174,7 @@
   .alert .when { color: var(--muted); font-size: 12px; white-space: nowrap; }
 
   /* ---------- panels ---------- */
-  .grid-now { display: grid; grid-template-columns: minmax(240px, 1.05fr) minmax(230px, .95fr) minmax(230px, 1fr); gap: 14px; }
+  .grid-now { align-items: start; display: grid; grid-template-columns: minmax(240px, 1.05fr) minmax(230px, .95fr) minmax(230px, 1fr); gap: 14px; }
   @media (max-width: 860px) { .grid-now { grid-template-columns: 1fr 1fr; } .grid-now > .panel:last-child { grid-column: 1 / -1; } }
   @media (max-width: 600px) { .grid-now { grid-template-columns: 1fr; } }
   .panel {
@@ -261,7 +263,9 @@
   .off-none { font-size: 12.5px; color: var(--muted); margin: 0 0 4px; }
   .official a, .foot a { color: var(--accent); }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  .card-tools { display: flex; justify-content: flex-end; margin: -2px 0 8px; }
+  details.has-tools { position: relative; }
+  details.has-tools > summary { padding-right: 96px; }
+  .card-tools { position: absolute; top: 0; right: 0; margin: 0; }
   .share { font-size: 12.5px; padding: 4px 10px; margin-left: auto; }
   .block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
   .block-head h2 { font-size: 17px; margin: 0; font-weight: 600; }
@@ -304,6 +308,10 @@
   .overview { margin: 10px 0 2px; }
   .overview .label { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
   .ov-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+  .ov-item { position: relative; flex: none; display: flex; }
+  .ov-del { position: absolute; top: 2px; right: 2px; border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; padding: 6px 8px; min-height: 0; }
+  .ov-del:hover { color: var(--crit); }
+  .watchlist.merged .chip, .watchlist.merged .label { display: none; }
   .ov-card {
     flex: 0 0 auto; min-width: 136px; text-align: left; display: grid; gap: 1px; scroll-snap-align: start;
     padding: 8px 12px 8px 12px; background: var(--surface); border: 1px solid var(--line-soft);
@@ -322,7 +330,7 @@
 
   label.profile { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   select#profile, select#push-mode { font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 8px 8px; }
-  .air-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 18px; overflow: visible; }
+  .air-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 14px 18px; overflow: visible; }
   .air-card .k { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
   .air-card .v { font-size: 20px; }
   .air-card .sub { font-size: 12.5px; color: var(--ink-2); }
@@ -333,7 +341,7 @@
   .air-pollen { grid-column: 1 / -1; border-top: 1px solid var(--line-soft); padding-top: 12px; }
   .air-pollen ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; }
   .air-pollen li b { font-weight: 600; }
-  @media (max-width: 600px) { label.profile { flex: 1 1 100%; } select#profile { flex: 1; } }
+  @media (max-width: 600px) { select#profile { flex: 1; } }
 
   /* ---------- touch and small screens ---------- */
   @media (pointer: coarse) {
@@ -349,7 +357,16 @@
     h1 { font-size: 25px; }
     .stamp { text-align: left; }
     .console { gap: 8px; }
-    form.find { flex-basis: 100%; }
+    form.find { flex: 1 1 calc(100% - 52px); min-width: 0; }
+    button.geo { flex: none; width: 44px; justify-content: center; padding: 9px 0; }
+    .geo-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    label.profile { flex: 1 1 0; min-width: 0; }
+    label.profile select { flex: 1; min-width: 0; }
+    .watchlist.merged { flex: none; }
+    .dial { max-width: 170px; }
+    .place .share { margin-left: auto; }
+    .place .meta { order: 3; flex-basis: 100%; }
+    .place .alts { order: 4; }
     .chart-card { padding: 10px; }
     .chart-card svg { min-width: 0; }
     .alert { grid-template-columns: 4px 1fr auto; grid-template-areas: "s k w" "s t t"; gap: 2px 10px; padding: 8px 12px 8px 0; }
@@ -392,7 +409,7 @@
       <input type="search" id="q" placeholder="Helynév — pl. Szeged, Kréta, Lisszabon" aria-label="Helynév">
       <button class="primary" type="submit">Lekérdezés</button>
     </form>
-    <button type="button" class="geo" id="geo">Itt vagyok</button>
+    <button type="button" class="geo" id="geo" aria-label="Itt vagyok: a saját helyzetem"><svg class="geo-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg><span class="geo-txt">Itt vagyok</span></button>
     <label class="profile"><span>Profil</span>
       <select id="profile" aria-label="Riasztási profil"></select>
     </label>
@@ -400,7 +417,7 @@
   </div>
 
   <section class="overview" id="overview" hidden aria-label="Figyelt helyek áttekintése">
-    <span class="label">Áttekintés</span>
+    <span class="label">Figyelt helyek</span>
     <div class="ov-row" id="ov-row"></div>
   </section>
 
@@ -502,7 +519,7 @@
     <p class="sr-only" id="combo-sr"></p>
   </details>
 
-  <details class="block fold" data-fold="7nap">
+  <details class="block fold has-tools" data-fold="7nap">
     <summary class="block-head">
       <h2>Hét nap — hőmérséklet-sávok</h2>
     </summary>
@@ -520,11 +537,11 @@
   </details>
 
   <footer class="foot">
-    <p class="official-credit">Ikonok: <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC licenc). Források és licencek: <a href="https://github.com/Menyuswin/Menyusweather/blob/main/HARMADIK-FELEK.md" target="_blank" rel="noopener">HARMADIK-FELEK.md</a>. Hivatalos figyelmeztetések: HungaroMet, a <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">MeteoAlarm</a> (EUMETNET) közvetítésével, régiónként. Régióhatárok: © EuroGeographics for the administrative boundaries. Time delays between this website and the <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a> website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a>. Magyarul: ez az oldal késhet a www.meteoalarm.org-hoz képest; a legfrissebb hivatalos figyelmeztetések ott olvashatók.</p>
     <details class="fold rules-fold" data-fold="szabalyok">
       <summary><h3 style="display:inline">Mikor jelez az oldal — <span id="rules-profile"></span> profil</h3></summary>
       <ul id="rules" style="margin-top:8px"></ul>
     </details>
+    <p class="official-credit">Ikonok: <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC licenc). Források és licencek: <a href="https://github.com/Menyuswin/Menyusweather/blob/main/HARMADIK-FELEK.md" target="_blank" rel="noopener">HARMADIK-FELEK.md</a>. Hivatalos figyelmeztetések: HungaroMet, a <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">MeteoAlarm</a> (EUMETNET) közvetítésével, régiónként. Régióhatárok: © EuroGeographics for the administrative boundaries. Time delays between this website and the <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a> website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a>. Magyarul: ez az oldal késhet a www.meteoalarm.org-hoz képest; a legfrissebb hivatalos figyelmeztetések ott olvashatók.</p>
     <p>Időjárás-adat: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; az oldal feldolgozza: riasztásokat és grafikonokat számol belőle). Levegőminőség és pollen: CAMS European air quality forecasts, ENSEMBLE data, Copernicus Atmosphere Monitoring Service (CAMS), az Open-Meteo közvetítésével. Az Open-Meteo nyilvános, kulcs nélküli API; a lap közvetlenül a böngésződből kéri le, fiók nélkül. A hivatalos figyelmeztetéseket és az értesítéseket egy kis saját szerver (Cloudflare Worker) közvetíti. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
   </footer>
 </div>
@@ -578,10 +595,7 @@
       var del = document.createElement("button");
       del.type = "button"; del.textContent = "×";
       del.setAttribute("aria-label", item.label + " törlése a figyelt helyekről");
-      del.onclick = function () {
-        watchlist.splice(i, 1); saveList(watchlist); renderWatchlist(); pushResync();
-        ovData = ovData.filter(function (o) { return o.item !== item; }); renderOverview();
-      };
+      del.onclick = function () { removePlace(item); };
       chip.appendChild(go); chip.appendChild(del);
       box.appendChild(chip);
     });
@@ -1381,11 +1395,26 @@
       box.innerHTML = '<p class="off-none">' + esc(r.regio_nev) + ": nincs érvényben hivatalos figyelmeztetés. " + src + "</p>";
       return;
     }
-    box.innerHTML = r.figyelmeztetesek.map(function (w) {
+    // ugyanaz az esemény egymást követő időszakokra (pl. ma és holnap): egy kártya, a teljes érvényességgel
+    var merged = [];
+    r.figyelmeztetesek.slice().sort(function (a, b) { return Date.parse(a.kezdet) - Date.parse(b.kezdet); }).forEach(function (w) {
+      var m = merged.filter(function (x) { return x.esemeny === w.esemeny && x.szint === w.szint && x.regio === w.regio &&
+        Date.parse(w.kezdet) - Date.parse(x.veg) <= 120000; })[0];
+      if (!m) { merged.push(Object.assign({ reszek: [w] }, w)); return; }
+      if (Date.parse(w.veg) > Date.parse(m.veg)) m.veg = w.veg;
+      if (Date.parse(w.kiadva) > Date.parse(m.kiadva)) m.kiadva = w.kiadva;
+      m.reszek.push(w);
+    });
+    merged.sort(function (a, b) { return b.szint - a.szint || Date.parse(a.kezdet) - Date.parse(b.kezdet); });
+    box.innerHTML = merged.map(function (w) {
+      var texts = [];
+      w.reszek.forEach(function (x) {
+        [x.leiras, x.teendo].forEach(function (t) { if (t && texts.indexOf(t) < 0) texts.push(t); });
+      });
       return '<div class="off" data-level="' + w.szint + '"><div><span class="tag">Hivatalos</span><span class="ev">' + esc(w.esemeny) + "</span></div>" +
         '<div class="meta">' + esc(w.regio_nev) + " · érvényes: " + esc(fmtWhen(w.kezdet)) + " – " + esc(fmtWhen(w.veg)) +
         " · kiadva: " + esc(fmtWhen(w.kiadva)) + " · " + src + "</div>" +
-        "<details><summary>Részletek</summary>" + (w.leiras ? "<p>" + esc(w.leiras) + "</p>" : "") + (w.teendo ? "<p>" + esc(w.teendo) + "</p>" : "") +
+        "<details><summary>Részletek</summary>" + texts.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") +
         '<p><a href="' + esc(w.web) + '" target="_blank" rel="noopener">A HungaroMet veszélyjelzései</a></p></details></div>';
     }).join("");
   }
@@ -1500,13 +1529,23 @@
 
   /* ---------- watchlist overview: one multi-location request ---------- */
   var ovData = [], ovSeq = 0;
+  function removePlace(item) {
+    var i = watchlist.indexOf(item);
+    if (i < 0) return;
+    watchlist.splice(i, 1); saveList(watchlist); renderWatchlist(); pushResync();
+    ovData = ovData.filter(function (o) { return o.item !== item; }); renderOverview();
+  }
   function renderOverview() {
     var box = $("overview"), row = $("ov-row");
-    if (watchlist.length < 2 || !ovData.length) { box.hidden = true; return; }
-    box.hidden = false;
+    var show = watchlist.length >= 2 && ovData.length > 0;
+    box.hidden = !show;
+    $("watchlist").classList.toggle("merged", show);
+    if (!show) return;
     row.innerHTML = "";
     ovData.forEach(function (o) {
       var a = computeAlerts(o.d)[0], now = o.d.most || {};
+      var wrap = document.createElement("div");
+      wrap.className = "ov-item";
       var b = document.createElement("button");
       b.type = "button"; b.className = "ov-card";
       b.setAttribute("data-sev", a ? a[0] : "ok");
@@ -1515,7 +1554,12 @@
         '<span class="num">' + num(now.homerseklet_c) + '°</span></span><span class="ov-alert">' +
         (a ? esc(a[1] + " · " + a[3]) : "nincs jelzés") + "</span>";
       b.onclick = function () { select(o.item); };
-      row.appendChild(b);
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "ov-del"; del.textContent = "×";
+      del.setAttribute("aria-label", o.item.label + " törlése a figyelt helyekről");
+      del.onclick = function () { removePlace(o.item); };
+      wrap.appendChild(b); wrap.appendChild(del);
+      row.appendChild(wrap);
     });
   }
   function refreshOverview() {
