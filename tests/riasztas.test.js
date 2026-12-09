@@ -15,7 +15,8 @@ let api;
 const sandbox = {
   document: { getElementById: stub, createElement: stub, addEventListener() {}, querySelectorAll: () => [] },
   localStorage: { getItem: () => null, setItem() {} },
-  navigator: {}, location: { protocol: "file:" },
+  navigator: {}, location: { protocol: "file:", search: "", pathname: "/", origin: "" },
+  history: { replaceState() {} }, URLSearchParams,
   fetch: () => new Promise(() => {}), setTimeout: () => 0, clearTimeout() {},
   __UGYELET_TEST__: (x) => { api = x; }
 };
@@ -169,3 +170,20 @@ x("UV: télen nincs ablak", () => {
   assert.strictEqual(r.nincs, true); assert(uvText(r).includes("nem szükséges"));
 });
 console.log(w + " UV-teszt lefutott.");
+
+// ---- képernyőolvasó-összefoglaló ----
+const { timelineSummary, runsText } = api;
+let z = 0;
+const y = (name, fn) => { fn(); z++; console.log("ok  " + name); };
+y("szakaszok: összefüggő órák egy szakaszba kerülnek", () => {
+  const hs = [hour("2026-07-10T10:00"), hour("2026-07-10T11:00", { csapadek_mm: 5 }), hour("2026-07-10T12:00", { csapadek_mm: 6 }), hour("2026-07-10T13:00")];
+  const r = runsText(hs, (h) => h.csapadek_mm >= 4);
+  assert.strictEqual(r.length, 1); assert(r[0].endsWith("11:00–13:00"));
+});
+y("összefoglaló: soronként a figyelmeztetések és riasztások", () => {
+  const hs = [hour("2026-07-10T10:00", { szellokes_kmh: 45 }), hour("2026-07-10T11:00", { kod: 96 })];
+  const t = timelineSummary(hs, PROFILES.altalanos);
+  assert(t.includes("Zivatar: riasztás")); assert(t.includes("Szél: figyelmeztetés"));
+  assert(timelineSummary([hour("2026-07-10T10:00")], PROFILES.altalanos).includes("egyik sor sem"));
+});
+console.log(z + " összefoglaló-teszt lefutott.");

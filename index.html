@@ -24,14 +24,14 @@
     --surface-2:  #EDF1F3;
     --ink:        #12202A;
     --ink-2:      #3D5261;
-    --muted:      #64798A;
+    --muted:      #566A7A;
     --line:       #C6D1D8;
     --line-soft:  #DBE3E8;
     --accent:     #0F6F80;
     --accent-2:   #0B505D;
     --accent-tint:#D7E7EA;
     --calm:       #2C6A52;
-    --warn:       #A8600A;
+    --warn:       #995705;
     --warn-tint:  #F4E3C8;
     --crit:       #9E2B21;
     --crit-tint:  #F3D8D4;
@@ -218,7 +218,26 @@
   .part .pct { text-align: right; color: var(--ink-2); font-size: 11.5px; }
 
   /* ---------- forecast ---------- */
-  section.block { margin-top: 26px; }
+  .block { margin-top: 26px; }
+  /* összecsukható szakaszok */
+  details.fold > summary { list-style: none; cursor: pointer; }
+  details.fold > summary::-webkit-details-marker { display: none; }
+  details.fold > summary h2::before, details.panel > summary h3::before {
+    content: ""; display: inline-block; width: 0; height: 0; margin-right: 8px; vertical-align: middle;
+    border-left: 5px solid var(--muted); border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+    transition: transform .15s; transform-origin: 30% 50%;
+  }
+  details[open].fold > summary h2::before, details[open].panel > summary h3::before, details[open].rules-fold > summary h3::before { transform: rotate(90deg); }
+  .rules-fold > summary h3::before { content: ""; display: inline-block; margin-right: 8px; vertical-align: middle; border-left: 5px solid var(--muted); border-top: 4px solid transparent; border-bottom: 4px solid transparent; transition: transform .15s; }
+  .rules-fold { margin-bottom: 12px; }
+  details.fold:not([open]) > summary { margin-bottom: 0; }
+  details.panel > summary { list-style: none; cursor: pointer; }
+  details.panel > summary::-webkit-details-marker { display: none; }
+  details.panel > summary h3 { margin: 0 0 12px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  details.panel:not([open]) > summary h3 { margin-bottom: 0; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .card-tools { display: flex; justify-content: flex-end; margin: -2px 0 8px; }
+  .share { font-size: 12.5px; padding: 4px 10px; margin-left: auto; }
   .block-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
   .block-head h2 { font-size: 17px; margin: 0; font-weight: 600; }
   .block-head .hint { font-size: 12.5px; color: var(--muted); }
@@ -363,6 +382,7 @@
   <div id="place-line" class="place">
     <h2 id="place-name">Budapest</h2>
     <span class="meta" id="place-meta">betöltés…</span>
+    <button type="button" class="toggle share" id="share">Megosztás</button>
   </div>
 
   <div id="notice"></div>
@@ -373,7 +393,8 @@
       <h2>Idővonal — mikor mi várható</h2>
       <span class="hint" id="tl-note"></span>
     </div>
-    <div class="chart-card"><svg id="tl-chart" role="img" aria-label="Óránkénti idővonal: eső, zivatar, szél, hőmérséklet és UV a riasztási küszöbök szerint színezve"></svg></div>
+    <div class="chart-card"><svg id="tl-chart" role="group" aria-label="Óránkénti idővonal: eső, zivatar, szél, hőmérséklet és UV a riasztási küszöbök szerint színezve. A nyílbillentyűkkel óránként léptethető." aria-describedby="tl-sr"></svg></div>
+    <p class="sr-only" id="tl-sr"></p>
     <p class="sun-note" id="sun-note"></p>
   </section>
 
@@ -390,17 +411,18 @@
       </div>
     </div>
 
-    <div class="panel">
-      <h3>Széljárás</h3>
+    <details class="panel" data-fold="szeljaras">
+      <summary><h3>Széljárás</h3></summary>
       <svg class="dial" id="dial" viewBox="0 0 200 200" role="img" aria-label="Széliránytű"></svg>
       <div class="wind-read">
         <div class="big num" id="w-dir">––</div>
         <div class="sub" id="w-desc">irány és erősség betöltés alatt</div>
       </div>
-    </div>
+    </details>
 
-    <div class="panel">
-      <h3>Szélerősség — Beaufort</h3>
+    <details class="panel" data-fold="beaufort">
+      <summary><h3>Szélerősség és tűzveszély</h3></summary>
+      <h3 class="sub-h" style="margin:0 0 6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600">Beaufort</h3>
       <div class="ladder" id="ladder"></div>
       <div class="ladder-axis" id="ladder-axis"></div>
       <div class="ladder-marks" id="ladder-marks"></div>
@@ -413,47 +435,48 @@
       <div class="fire-scale" id="fire-scale"></div>
       <div class="fire-labels"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
       <div class="parts" id="fire-parts"></div>
-    </div>
+    </details>
   </div>
 
-  <section class="block" id="air-block" hidden>
-    <div class="block-head">
+  <details class="block fold" id="air-block" data-fold="levego" hidden>
+    <summary class="block-head">
       <h2>Levegő és pollen</h2>
       <span class="hint" id="air-note"></span>
-    </div>
+    </summary>
     <div class="chart-card air-card" id="air-card"></div>
-  </section>
+  </details>
 
-  <section class="block">
-    <div class="block-head">
+  <details class="block fold" data-fold="48ora" data-mobile="open">
+    <summary class="block-head">
       <h2>Következő 48 óra — hőmérséklet, csapadék, szél</h2>
       <span class="hint" id="combo-note"></span>
-    </div>
-    <div class="chart-card"><svg id="combo-chart" role="img" aria-label="48 órás grafikon: hőmérséklet és hőérzet, óránkénti csapadék, szél és széllökés közös időtengelyen"></svg></div>
-  </section>
+    </summary>
+    <div class="chart-card"><svg id="combo-chart" role="group" aria-label="48 órás grafikon: hőmérséklet és hőérzet, óránkénti csapadék, szél és széllökés közös időtengelyen. A nyílbillentyűkkel óránként léptethető." aria-describedby="combo-sr"></svg></div>
+    <p class="sr-only" id="combo-sr"></p>
+  </details>
 
-  <section class="block">
-    <div class="block-head">
+  <details class="block fold" data-fold="7nap">
+    <summary class="block-head">
       <h2>Hét nap — hőmérséklet-sávok</h2>
-      <div style="display:flex;gap:8px;align-items:center">
-        <button class="toggle" id="tbl-toggle" aria-expanded="false">Táblázat</button>
-      </div>
-    </div>
+    </summary>
+    <div class="card-tools"><button type="button" class="toggle" id="tbl-toggle" aria-expanded="false">Táblázat</button></div>
     <div class="chart-card"><svg id="days-chart" role="img" aria-label="Napi minimum- és maximum-hőmérsékletek"></svg></div>
     <div class="chart-card" id="tbl-wrap" hidden></div>
-  </section>
+  </details>
 
-  <section class="block">
-    <div class="block-head">
+  <details class="block fold" data-fold="3het">
+    <summary class="block-head">
       <h2>Három hét csapadéka — elmúlt 14 nap és a következő 7</h2>
       <span class="hint" id="past-note"></span>
-    </div>
+    </summary>
     <div class="chart-card"><svg id="past-chart" role="img" aria-label="Napi csapadék az elmúlt 14 napban és a következő 7 napra"></svg></div>
-  </section>
+  </details>
 
   <footer class="foot">
-    <h3>Mikor szól a figyelő — <span id="rules-profile"></span> profil</h3>
-    <ul id="rules"></ul>
+    <details class="fold rules-fold" data-fold="szabalyok">
+      <summary><h3 style="display:inline">Mikor szól a figyelő — <span id="rules-profile"></span> profil</h3></summary>
+      <ul id="rules" style="margin-top:8px"></ul>
+    </details>
     <p>Az adat forrása az <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> nyilvános, kulcs nélküli API-ja; a lap közvetlenül a te böngésződből hívja, szerver és fiók nélkül. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
   </footer>
 </div>
@@ -552,6 +575,44 @@
       Object.keys(all).sort(function (a, b) { return all[b].ms - all[a].ms; }).slice(8).forEach(function (k) { delete all[k]; });
       localStorage.setItem(CACHE_KEY, JSON.stringify(all));
     } catch (e) {}
+  }
+
+  /* ---------- összecsukható szakaszok: mobilon alapból csukva, a választás megmarad ---------- */
+  function initFolds() {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem("ugyelet.nyitva") || "{}") || {}; } catch (e) {}
+    Array.prototype.forEach.call(document.querySelectorAll("details[data-fold]"), function (el) {
+      var k = el.getAttribute("data-fold");
+      el.open = k in saved ? !!saved[k] : (!isCompact() || el.getAttribute("data-mobile") === "open");
+      el.addEventListener("toggle", function () {
+        saved[k] = el.open;
+        try { localStorage.setItem("ugyelet.nyitva", JSON.stringify(saved)); } catch (e) {}
+      });
+    });
+  }
+
+  /* ---------- megosztható link: ?hely=…&profil=… (saját helyzet koordinátái soha nem kerülnek bele) ---------- */
+  function urlFor(item) {
+    var q = [];
+    if (item && !item.geo) {
+      if (item.place) q.push("hely=" + encodeURIComponent(item.place));
+      else if (item.lat != null) q.push("lat=" + item.lat + "&lon=" + item.lon + "&nev=" + encodeURIComponent(item.label));
+    }
+    if (profileKey !== "altalanos") q.push("profil=" + profileKey);
+    return location.pathname + (q.length ? "?" + q.join("&") : "");
+  }
+  function syncUrl() {
+    try { history.replaceState(null, "", urlFor(current)); } catch (e) {}
+  }
+  function itemFromUrl() {
+    var p = new URLSearchParams(location.search);
+    var pk = p.get("profil");
+    if (pk && PROFILES[pk]) { profileKey = pk; TH = PROFILES[pk]; }
+    var hely = p.get("hely");
+    if (hely) return { label: hely, place: hely };
+    var lat = parseFloat(p.get("lat")), lon = parseFloat(p.get("lon"));
+    if (!isNaN(lat) && !isNaN(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) return { label: p.get("nev") || "Megosztott hely", lat: lat, lon: lon };
+    return null;
   }
 
   /* ---------- profile + rules text ---------- */
@@ -1108,6 +1169,54 @@
       if (tipTimer) clearTimeout(tipTimer);
       tipTimer = setTimeout(function () { hideTip(); hideCursor(); }, 5000);
     });
+    // billentyűzet: fókusz után nyilakkal óránként, Home/End az elejére/végére; a tooltip élő régióként felolvasódik
+    var ki = 0;
+    svg.setAttribute("tabindex", "0");
+    function showKey() {
+      var bb = svg.getBoundingClientRect(), x = (padL + ki * cw + cw / 2).toFixed(1);
+      cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("visibility", "visible");
+      showTip(tipFn(ki));
+      placeTip({ clientX: bb.left + (padL + ki * cw + cw / 2) / W * bb.width, clientY: bb.top + 24 }, true);
+    }
+    svg.onfocus = function () { if (lastPtr !== "mouse" || svg.matches(":focus-visible")) showKey(); };
+    svg.onblur = function () { hideTip(); hideCursor(); };
+    svg.onkeydown = function (e) {
+      var step = { ArrowRight: 1, ArrowLeft: -1, PageDown: 6, PageUp: -6 }[e.key];
+      if (step) ki = Math.max(0, Math.min(n - 1, ki + step));
+      else if (e.key === "Home") ki = 0;
+      else if (e.key === "End") ki = n - 1;
+      else if (e.key === "Escape") { hideTip(); hideCursor(); return; }
+      else return;
+      e.preventDefault(); showKey();
+    };
+  }
+
+  // „holnap 11:00–14:00” formájú szakaszok egy feltételre
+  function runsText(hours, test) {
+    var out = [], i = 0;
+    while (i < hours.length) {
+      if (test(hours[i])) {
+        var j = i;
+        while (j + 1 < hours.length && test(hours[j + 1])) j++;
+        var dn = dayName(hours[i].ido.slice(0, 10)), endH = (+hours[j].ido.slice(11, 13) + 1) % 24;
+        out.push(dn + " " + hhmm(hours[i].ido) + "–" + String(endH).padStart(2, "0") + ":00");
+        i = j + 1;
+      } else i++;
+    }
+    return out;
+  }
+  function timelineSummary(hours, th) {
+    var parts = [];
+    TL_ROWS.forEach(function (row) {
+      var lv = function (h) { return timelineCells(h, th)[row[0]][0]; };
+      var crit = runsText(hours, function (h) { return lv(h) === 3; });
+      var warn = runsText(hours, function (h) { return lv(h) === 2; });
+      var bits = [];
+      if (crit.length) bits.push("riasztás " + crit.join(", "));
+      if (warn.length) bits.push("figyelmeztetés " + warn.join(", "));
+      if (bits.length) parts.push(row[1] + ": " + bits.join("; ") + ".");
+    });
+    return parts.length ? parts.join(" ") : "A megjelenített órákban egyik sor sem lépi át a " + th.nev + " profil küszöbeit.";
   }
 
   function renderTimeline(hours) {
@@ -1168,6 +1277,7 @@
     svg.innerHTML = s.join("");
     bindScrub(svg, W, padL, cw, n, function (i) { return hourTip(hours[i]); });
 
+    $("tl-sr").textContent = timelineSummary(hours, th);
     var f = firstTimelineAlert(hours, th);
     $("tl-note").textContent = n + " óra · " + th.nev + " profil · " + (f
       ? "első jelzés: " + f.sor + ", " + dayName(hours[f.i].ido.slice(0, 10)) + " " + hhmm(hours[f.i].ido) + (f.szint === 3 ? " (riasztás)" : "")
@@ -1323,6 +1433,10 @@
     svg.innerHTML = s.join("");
     bindScrub(svg, W, padL, cw, n, function (i) { return hourTip(hours[i]); });
     $("combo-note").textContent = rainNote(hours);
+    var gp = hours.reduce(function (a, b) { return (b.szellokes_kmh || 0) > (a.szellokes_kmh || 0) ? b : a; });
+    $("combo-sr").textContent = "A hőmérséklet " + num(hours[iMin].homerseklet_c, 1) + " és " + num(hours[iMax].homerseklet_c, 1) + " °C között alakul; a legalacsonyabb " +
+      dayName(hours[iMin].ido.slice(0, 10)) + " " + hhmm(hours[iMin].ido) + ", a legmagasabb " + dayName(hours[iMax].ido.slice(0, 10)) + " " + hhmm(hours[iMax].ido) + ". " +
+      "Csapadék: " + rainNote(hours).replace(" · ", ", ") + ". A legerősebb lökés " + num(gp.szellokes_kmh) + " km/h, " + dayName(gp.ido.slice(0, 10)) + " " + hhmm(gp.ido) + ".";
   }
 
   function renderPast(past, days, dry) {
@@ -1645,6 +1759,7 @@
   /* ---------- data flow ---------- */
   function select(item) {
     current = item;
+    syncUrl();
     $("place-name").textContent = item.label;
     $("place-meta").textContent = "lekérdezés…";
     setLive("load", "lekérdezés");
@@ -1699,6 +1814,14 @@
     if (!v) return;
     select({ label: v, place: v });
   });
+  $("share").addEventListener("click", function () {
+    var btn = this, url = location.origin + urlFor(current), title = "Időjárás-ügyelet — " + ($("place-name").textContent || "");
+    if (current && current.geo) url = location.origin + location.pathname;
+    function done(t) { btn.textContent = t; setTimeout(function () { btn.textContent = "Megosztás"; }, 2000); }
+    if (navigator.share) { navigator.share({ title: title, url: url }).catch(function () {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { done("Link másolva"); }, function () { done("Nem sikerült"); });
+    else done("Nem sikerült");
+  });
   $("geo").addEventListener("click", function () {
     var btn = this;
     if (!navigator.geolocation) {
@@ -1734,14 +1857,16 @@
   $("profile").addEventListener("change", function () {
     profileKey = this.value; TH = PROFILES[profileKey];
     try { localStorage.setItem("ugyelet.profil", profileKey); } catch (e) {}
-    renderRules(); renderOverview();
+    renderRules(); renderOverview(); syncUrl();
     if (lastData) { renderAlerts(lastData); renderTimeline(lastData.idovonal || []); renderSun(lastData); renderCombo(lastData.idovonal || []); }
   });
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
-  if (window.__UGYELET_TEST__) window.__UGYELET_TEST__({ computeAlerts: computeAlerts, nnkHeat: nnkHeat, timelineCells: timelineCells, firstTimelineAlert: firstTimelineAlert, uvWindow: uvWindow, uvText: uvText, PROFILES: PROFILES, aqiLevel: aqiLevel, buildAir: buildAir });
+  if (window.__UGYELET_TEST__) window.__UGYELET_TEST__({ computeAlerts: computeAlerts, nnkHeat: nnkHeat, timelineCells: timelineCells, firstTimelineAlert: firstTimelineAlert, timelineSummary: timelineSummary, runsText: runsText, uvWindow: uvWindow, uvText: uvText, PROFILES: PROFILES, aqiLevel: aqiLevel, buildAir: buildAir });
 
+  var fromUrl = itemFromUrl();
+  initFolds();
   renderProfileSelect();
   renderRules();
   renderWatchlist();
@@ -1749,7 +1874,7 @@
   renderLadder(null);
   document.getElementById("now-grid").classList.add("skeleton");
   notice("info", "Adatok betöltése", "Lekérdezés az Open-Meteo szolgáltatástól…");
-  select(watchlist[0]);
+  select(fromUrl || watchlist[0]);
 })();
 </script>
 </body>
