@@ -12,7 +12,11 @@
     daily: "weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,sunrise,sunset,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max",
     timezone: "auto", past_days: PAST_DAYS, forecast_days: FORECAST_DAYS, wind_speed_unit: "kmh"
   };
-  function num(v, d) { return (v == null || isNaN(v)) ? "–" : Number(v).toFixed(d == null ? 0 : d); }
+  function num(v, d) {
+    if (v == null || isNaN(v)) return "–";
+    var t = Number(v).toFixed(d == null ? 0 : d);
+    return /^-0(\.0+)?$/.test(t) ? t.slice(1) : t;
+  }
   function clamp01(v) { return Math.max(0, Math.min(1, v)); }
   function beaufort(kmh) {
     if (kmh == null || isNaN(kmh)) return null;
@@ -419,7 +423,81 @@
     return txt.charAt(0).toUpperCase() + txt.slice(1) + ".";
   }
 
+  // ---------- eltérés a szokásostól: ERA5, 1991–2020 (Open-Meteo archív API) ----------
+  // Takarékosan: évente csak egy 13 napos ablak (ma−3 … ma+9), mert az Open-Meteo a hosszú időszakot sok hívásnak számolja.
+  var NORMAL_DAILY = "temperature_2m_mean,precipitation_sum", NORMAL_YEARS = [1991, 2020];
+  // a nap sorszáma egy szökőévben (2000): 0..365, a február 29. is külön nap
+  function doy(datum) {
+    var m = +datum.slice(5, 7), d = +datum.slice(8, 10);
+    return Math.round((Date.UTC(2000, m - 1, d) - Date.UTC(2000, 0, 1)) / 86400000);
+  }
+  // az évenkénti lekérések időszakai a "today" (ÉÉÉÉ-HH-NN) körüli ablakhoz
+  function normalRanges(today) {
+    var m = +today.slice(5, 7), d = +today.slice(8, 10), out = [];
+    var iso = function (t) { return new Date(t).toISOString().slice(0, 10); };
+    for (var y = NORMAL_YEARS[0]; y <= NORMAL_YEARS[1]; y++) {
+      var c = Date.UTC(y, m - 1, Math.min(d, m === 2 && d === 29 ? 28 : d));
+      out.push({ start_date: iso(c - 3 * 86400000), end_date: iso(c + 9 * 86400000) });
+    }
+    return out;
+  }
+  // napi átlag a lekért évekből (hőmérséklet °C, csapadék mm/nap), ±3 napos simítással; ahol nincs adat: null
+  function buildNormals(list) {
+    list = Array.isArray(list) ? list : [list];
+    var tS = [], tN = [], pS = [], pN = [], i;
+    for (i = 0; i < 366; i++) { tS[i] = 0; tN[i] = 0; pS[i] = 0; pN[i] = 0; }
+    var years = 0;
+    list.forEach(function (arc) {
+      var d = arc && arc.daily;
+      if (!d || !d.time) return;
+      years++;
+      d.time.forEach(function (day, k) {
+        var j = doy(day), t = d.temperature_2m_mean[k], p = d.precipitation_sum[k];
+        if (t != null) { tS[j] += t; tN[j]++; }
+        if (p != null) { pS[j] += p; pN[j]++; }
+      });
+    });
+    if (years < NORMAL_YEARS[1] - NORMAL_YEARS[0] + 1) return null;  // hiányos évekkel torzítana: inkább semmi
+    var t = [], p = [];
+    for (i = 0; i < 366; i++) {
+      var a = 0, an = 0, b = 0, bn = 0;
+      if (tN[i]) for (var w = -3; w <= 3; w++) { var j = (i + w + 366) % 366; a += tS[j]; an += tN[j]; b += pS[j]; bn += pN[j]; }
+      t.push(an ? Math.round(a / an * 10) / 10 : null);
+      p.push(bn ? Math.round(b / bn * 100) / 100 : null);
+    }
+    return { t: t, p: p };
+  }
+  // a következő napok (az előrejelzés napi sorai) összevetése a szokásossal
+  function anomaly(days, normals) {
+    if (!normals || !days || !days.length) return null;
+    var dt = 0, n = 0, pf = 0, pn = 0, pk = 0;
+    days.forEach(function (day) {
+      var j = doy(day.datum), nt = normals.t[j], np = normals.p[j];
+      if (day.kozep_c != null && nt != null) { dt += day.kozep_c - nt; n++; }
+      if (day.csapadek_mm != null && np != null) { pf += day.csapadek_mm; pn += np; pk++; }
+    });
+    if (!n) return null;
+    return { napok: days.length, homerseklet_elteres: dt / n, csapadek_mm: pk ? pf : null, csapadek_szokasos_mm: pk ? pn : null };
+  }
+  function anomalyText(a) {
+    if (!a) return "";
+    var d = Math.round(a.homerseklet_elteres * 10) / 10, abs = Math.abs(d), parts = [];
+    parts.push(abs < 1 ? "A következő " + a.napok + " nap hőmérséklete nagyjából a szokásos"
+      : "A következő " + a.napok + " nap átlagosan " + num(abs, 1) + " °C-kal " + (d > 0 ? "melegebb" : "hidegebb") + " a szokásosnál");
+    if (a.csapadek_mm != null) {
+      var f = a.csapadek_mm, sz = a.csapadek_szokasos_mm, mm = function (v) { return num(v, v < 10 ? 1 : 0) + " mm"; };
+      parts.push(f < 0.5 ? "csapadék nem várható (szokásos: " + mm(sz) + ")" : "csapadékból " + mm(f) + " várható a szokásos " + mm(sz) + " helyett");
+    }
+    return parts.join("; ") + " (az 1991–2020-as átlaghoz képest).";
+  }
+
   root.UgyeletLogika = {
+    NORMAL_DAILY: NORMAL_DAILY,
+    normalRanges: normalRanges,
+    doy: doy,
+    buildNormals: buildNormals,
+    anomaly: anomaly,
+    anomalyText: anomalyText,
     ENSEMBLE_QUERY: ENSEMBLE_QUERY,
     buildEnsemble: buildEnsemble,
     alignEnsemble: alignEnsemble,

@@ -2,6 +2,8 @@
 
 - **Időjárás-adat**: Open-Meteo (https://open-meteo.com/), CC BY 4.0. Az oldal feldolgozza: riasztásokat, grafikonokat számol belőle.
 - **Levegőminőség és pollen**: CAMS European air quality forecasts, ENSEMBLE data. Copernicus Atmosphere Monitoring Service (CAMS) Atmosphere Data Store (ADS), az Open-Meteo közvetítésével.
+- **Bizonytalansági sáv** (48 órás grafikon): DWD ICON-EPS ensemble (Quelle: Deutscher Wetterdienst), az Open-Meteo ensemble API-jából, CC BY 4.0.
+- **Szokásos értékek** (1991–2020): ERA5, Copernicus Climate Change Service (C3S), az Open-Meteo archív API-jából. Contains modified Copernicus Climate Change Service information 2026.
 - **Hivatalos figyelmeztetések**: HungaroMet, a MeteoAlarm (EUMETNET, https://www.meteoalarm.org) hírfolyamából, a MeteoAlarm felhasználási feltételei szerint (változatlan szöveg, kiadási idő, forrás, link, legfeljebb 10 perc késés, késési nyilatkozat).
 - **Régióhatárok** (worker/src/regiok.js, egyszerűsítve): Eurostat GISCO, NUTS 2016. © EuroGeographics for the administrative boundaries.
 - **Betűtípus**: IBM Plex (Google Fonts), SIL Open Font License 1.1.

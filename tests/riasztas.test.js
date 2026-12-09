@@ -196,3 +196,23 @@ console.log(z + " összefoglaló-teszt lefutott.");
   assert.ok(/legbizonytalanabb/.test(txt) && /futások/.test(txt), txt);
   console.log("3 ensemble-teszt lefutott.");
 }
+
+// Szokásos értékek (1991–2020) és az eltérés mondata.
+{
+  const { doy, buildNormals, anomaly, anomalyText } = api;
+  assert.strictEqual(doy("2026-01-01"), 0); assert.strictEqual(doy("2024-02-29"), 59); assert.strictEqual(doy("2026-12-31"), 365);
+  const time = [], t = [], p = [];
+  for (let y = 1991; y <= 2020; y++) for (let k = 0; k < 365; k++) {
+    const d = new Date(Date.UTC(y, 0, 1 + k)).toISOString().slice(0, 10); time.push(d); t.push(5); p.push(1);
+  }
+  const N = buildNormals(Array.from({ length: 30 }, () => ({ daily: { time, temperature_2m_mean: t, precipitation_sum: p } })));
+  const R = api.normalRanges("2026-02-29".replace("29", "28"));
+  assert.strictEqual(R.length, 30); assert.strictEqual(R[0].start_date, "1991-02-25"); assert.strictEqual(R[0].end_date, "1991-03-09");
+  assert.strictEqual(N.t[100], 5); assert.strictEqual(N.p[100], 1);
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => ({ datum: "2026-04-1" + i, kozep_c: 8, csapadek_mm: 0 }));
+  const a = anomaly(days, N);
+  assert.strictEqual(Math.round(a.homerseklet_elteres), 3);
+  const txt = anomalyText(a);
+  assert.ok(/3\.0 °C-kal melegebb/.test(txt) && /csapadék nem várható/.test(txt), txt);
+  console.log("3 szokásos-teszt lefutott.");
+}

@@ -34,6 +34,10 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
   vékony vonala a bizonytalanságot mutatja (a DWD ICON-EPS 40 futásának 10–90%-os szórása, az
   Open-Meteo ensemble API-jából, a fő előrejelzés köré igazítva); alatta egy mondat mondja ki, mennyire
   biztos az előrejelzés, és jelzi, ha a futások egy része már a küszöb feletti lökést mutat.
+- **Eltérés a szokásostól**: egy mondat arról, mennyivel melegebb vagy hidegebb a következő 7 nap,
+  és mennyi csapadék várható a szokásoshoz (1991–2020, ERA5) képest; a hétnapos grafikonon függőleges
+  vonás jelöli a szokásos napi középhőmérsékletet. Takarékosan kéri le: évente egy 13 napos ablakot
+  (30 kis kérés), helyenként és hetente egyszer, és a böngésző eltárolja.
 - **Csapadék, három hét**: az elmúlt 14 nap és a következő 7 napi csapadéka, a csapadékmentes
   napok jelölésével (ez magyarázza a tűzveszély-indexet).
 - **Levegő és pollen**: európai levegőminőségi index (EAQI), PM2,5, PM10 és fajonkénti

@@ -464,6 +464,7 @@
     <div class="chart-card"><svg id="tl-chart" role="group" aria-label="Óránkénti idővonal: eső, zivatar, szél, hőmérséklet és UV a riasztási küszöbök szerint színezve. A nyílbillentyűkkel óránként léptethető." aria-describedby="tl-sr"></svg></div>
     <p class="sr-only" id="tl-sr"></p>
     <p class="sun-note" id="sun-note"></p>
+    <p class="sun-note" id="norm-note"></p>
   </section>
 
   <div class="grid-now" id="now-grid" style="margin-top:18px">
@@ -547,7 +548,7 @@
       <ul id="rules" style="margin-top:8px"></ul>
     </details>
     <p class="official-credit">Ikonok: <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC licenc). Források és licencek: <a href="https://github.com/Menyuswin/Menyusweather/blob/main/HARMADIK-FELEK.md" target="_blank" rel="noopener">HARMADIK-FELEK.md</a>. Hivatalos figyelmeztetések: HungaroMet, a <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">MeteoAlarm</a> (EUMETNET) közvetítésével, régiónként. Régióhatárok: © EuroGeographics for the administrative boundaries. Time delays between this website and the <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a> website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a>. Magyarul: ez az oldal késhet a www.meteoalarm.org-hoz képest; a legfrissebb hivatalos figyelmeztetések ott olvashatók.</p>
-    <p>Időjárás-adat: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; az oldal feldolgozza: riasztásokat és grafikonokat számol belőle). Levegőminőség és pollen: CAMS European air quality forecasts, ENSEMBLE data, Copernicus Atmosphere Monitoring Service (CAMS), az Open-Meteo közvetítésével. Az Open-Meteo nyilvános, kulcs nélküli API; a lap közvetlenül a böngésződből kéri le, fiók nélkül. A hivatalos figyelmeztetéseket és az értesítéseket egy kis saját szerver (Cloudflare Worker) közvetíti. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
+    <p>Időjárás-adat: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; az oldal feldolgozza: riasztásokat és grafikonokat számol belőle). Levegőminőség és pollen: CAMS European air quality forecasts, ENSEMBLE data, Copernicus Atmosphere Monitoring Service (CAMS), az Open-Meteo közvetítésével. Bizonytalansági sáv: DWD ICON-EPS (Quelle: Deutscher Wetterdienst). Szokásos értékek (1991–2020): ERA5, Copernicus Climate Change Service; contains modified Copernicus Climate Change Service information 2026. Az Open-Meteo nyilvános, kulcs nélküli API; a lap közvetlenül a böngésződből kéri le, fiók nélkül. A hivatalos figyelmeztetéseket és az értesítéseket egy kis saját szerver (Cloudflare Worker) közvetíti. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
   </footer>
 </div>
 <div id="tip" role="status" aria-live="polite"></div>
@@ -557,7 +558,7 @@
 (function () {
   "use strict";
   var L = window.UgyeletLogika;
-  var FORECAST_QUERY = L.FORECAST_QUERY, PAST_DAYS = L.PAST_DAYS, FORECAST_DAYS = L.FORECAST_DAYS, HOURS = L.HOURS, TL_HOURS = L.TL_HOURS, HU_DAY = L.HU_DAY, BF = L.BF, COMPASS = L.COMPASS, FIRE_LABEL = L.FIRE_LABEL, PROFILES = L.PROFILES, WX_TXT = L.WX_TXT, POLLEN = L.POLLEN, NNK_TXT = L.NNK_TXT, TL_ROWS = L.TL_ROWS, num = L.num, clamp01 = L.clamp01, beaufort = L.beaufort, wxText = L.wxText, hhmm = L.hhmm, compassDir = L.compassDir, aqiLevel = L.aqiLevel, pollenLevel = L.pollenLevel, buildAir = L.buildAir, buildNow = L.buildNow, todayIndex = L.todayIndex, buildDays = L.buildDays, buildPast = L.buildPast, drySpell = L.drySpell, hourStart = L.hourStart, buildTimeline = L.buildTimeline, buildHours = L.buildHours, fireDanger = L.fireDanger, assemble = L.assemble, runsText = L.runsText, timelineSummary = L.timelineSummary, uvWindow = L.uvWindow, uvText = L.uvText, rainNote = L.rainNote, dayName = L.dayName, nnkHeat = L.nnkHeat, timelineCells = L.timelineCells, firstTimelineAlert = L.firstTimelineAlert, computeAlerts = L.computeAlerts, ENSEMBLE_QUERY = L.ENSEMBLE_QUERY, buildEnsemble = L.buildEnsemble, alignEnsemble = L.alignEnsemble, ensembleSummary = L.ensembleSummary;
+  var FORECAST_QUERY = L.FORECAST_QUERY, PAST_DAYS = L.PAST_DAYS, FORECAST_DAYS = L.FORECAST_DAYS, HOURS = L.HOURS, TL_HOURS = L.TL_HOURS, HU_DAY = L.HU_DAY, BF = L.BF, COMPASS = L.COMPASS, FIRE_LABEL = L.FIRE_LABEL, PROFILES = L.PROFILES, WX_TXT = L.WX_TXT, POLLEN = L.POLLEN, NNK_TXT = L.NNK_TXT, TL_ROWS = L.TL_ROWS, num = L.num, clamp01 = L.clamp01, beaufort = L.beaufort, wxText = L.wxText, hhmm = L.hhmm, compassDir = L.compassDir, aqiLevel = L.aqiLevel, pollenLevel = L.pollenLevel, buildAir = L.buildAir, buildNow = L.buildNow, todayIndex = L.todayIndex, buildDays = L.buildDays, buildPast = L.buildPast, drySpell = L.drySpell, hourStart = L.hourStart, buildTimeline = L.buildTimeline, buildHours = L.buildHours, fireDanger = L.fireDanger, assemble = L.assemble, runsText = L.runsText, timelineSummary = L.timelineSummary, uvWindow = L.uvWindow, uvText = L.uvText, rainNote = L.rainNote, dayName = L.dayName, nnkHeat = L.nnkHeat, timelineCells = L.timelineCells, firstTimelineAlert = L.firstTimelineAlert, computeAlerts = L.computeAlerts, ENSEMBLE_QUERY = L.ENSEMBLE_QUERY, buildEnsemble = L.buildEnsemble, alignEnsemble = L.alignEnsemble, NORMAL_DAILY = L.NORMAL_DAILY, normalRanges = L.normalRanges, doy = L.doy, buildNormals = L.buildNormals, anomaly = L.anomaly, anomalyText = L.anomalyText, ensembleSummary = L.ensembleSummary;
 
   var GEO_URL = "https://geocoding-api.open-meteo.com/v1/search";
   var FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
@@ -845,6 +846,40 @@
       if (lastData) renderCombo(lastData.idovonal || []);
     }, function () { /* sáv nélkül marad */ });
   }
+  // a szokásos (1991–2020) napi értékek: évente egy rövid ablak (30 kis kérés), helyenként és hetente egyszer; a böngésző őrzi
+  var NORMAL_URL = "https://archive-api.open-meteo.com/v1/archive", NORMAL_KEY = "ugyelet.szokasos";
+  var normData = null, normSeq = 0, normFail = {};
+  function normKey(h) { return h.lat.toFixed(1) + "," + h.lon.toFixed(1); }
+  function normStore() { try { return JSON.parse(localStorage.getItem(NORMAL_KEY) || "{}") || {}; } catch (e) { return {}; } }
+  function renderNorm() {
+    var h = lastData && lastData.hely, N = h && normData && normData.key === normKey(h) ? normData.n : null;
+    $("norm-note").textContent = N ? anomalyText(anomaly((lastData.napok || []).slice(0, 7), N)) : "";
+    renderDays(lastData ? lastData.napok || [] : []);
+  }
+  function refreshNormals() {
+    var h = lastData && lastData.hely;
+    if (!h || h.lat == null) return;
+    var key = normKey(h), my = ++normSeq, all = normStore(), need = (lastData.napok || []).slice(0, 7);
+    if (!need.length) return;
+    var covers = function (n) { return n && n.t && need.every(function (d) { return n.t[doy(d.datum)] != null; }); };
+    if (normData && normData.key === key && covers(normData.n)) { renderNorm(); return; }
+    if (covers(all[key])) { normData = { key: key, n: all[key] }; renderNorm(); return; }
+    if (normFail[key] && Date.now() - normFail[key] < 3600000) return;  // sikertelen próba után egy óráig nem terheljük
+    Promise.all(normalRanges(need[0].datum).map(function (r) {
+      return fetchJson(NORMAL_URL + "?" + qs({ latitude: h.lat, longitude: h.lon, start_date: r.start_date, end_date: r.end_date, daily: NORMAL_DAILY, timezone: "auto" }))
+        .catch(function () { return null; });
+    })).then(function (list) {
+      var n = buildNormals(list);
+      if (!n) { normFail[key] = Date.now(); return; }
+      if (my !== normSeq) return;
+      normData = { key: key, n: n };
+      var store = normStore(), keys = Object.keys(store);
+      n.ms = Date.now(); store[key] = n;
+      if (keys.length >= 8) keys.sort(function (a, b) { return (store[a].ms || 0) - (store[b].ms || 0); }).slice(0, keys.length - 7).forEach(function (k) { delete store[k]; });
+      try { localStorage.setItem(NORMAL_KEY, JSON.stringify(store)); } catch (e) {}
+      renderNorm();
+    }, function () { /* a sor elmarad */ });
+  }
   function airFor(lat, lon) {
     return fetchJson(AIR_URL + "?" + qs({
       latitude: lat, longitude: lon, timezone: "auto",
@@ -963,8 +998,10 @@
     var compact = isCompact();
     var padL = compact ? 98 : 112, padR = compact ? 58 : 128, padT = 30, padB = 22, rowH = compact ? 38 : 34;
     var W = compact ? 360 : 760, H = padT + days.length * rowH + padB;
-    var lo = Math.min.apply(null, days.map(function (d) { return d.min_c; }));
-    var hi = Math.max.apply(null, days.map(function (d) { return d.max_c; }));
+    var here = lastData && lastData.hely, N = here && normData && normData.key === normKey(here) ? normData.n : null;
+    var norm = function (d) { return N ? N.t[doy(d.datum)] : null; };
+    var lo = Math.min.apply(null, days.map(function (d) { return norm(d) != null ? Math.min(d.min_c, norm(d)) : d.min_c; }));
+    var hi = Math.max.apply(null, days.map(function (d) { return norm(d) != null ? Math.max(d.max_c, norm(d)) : d.max_c; }));
     lo = Math.floor((lo - (compact ? 4 : 2)) / 5) * 5; hi = Math.ceil((hi + (compact ? 4 : 2)) / 5) * 5;
     var plotW = W - padL - padR;
     var x = function (v) { return padL + (v - lo) / (hi - lo) * plotW; };
@@ -989,6 +1026,7 @@
         (i === 0 ? "var(--ink)" : "var(--ink-2)") + '" font-size="12.5" font-family="IBM Plex Sans, sans-serif" font-weight="' + (i === 0 ? 600 : 400) + '">' + esc(label) + "</text>");
       var x1 = x(d.min_c), x2 = x(d.max_c);
       s.push('<rect x="' + x1.toFixed(1) + '" y="' + (y - 5) + '" width="' + Math.max(8, x2 - x1).toFixed(1) + '" height="10" rx="4" fill="url(#tempramp)"/>');
+      if (norm(d) != null) s.push('<line x1="' + x(norm(d)).toFixed(1) + '" y1="' + (y - 9) + '" x2="' + x(norm(d)).toFixed(1) + '" y2="' + (y + 9) + '" stroke="var(--ink)" stroke-width="1.6" opacity="0.55"/>');
       s.push('<text x="' + (x1 - 8).toFixed(1) + '" y="' + y + '" text-anchor="end" dominant-baseline="central" fill="var(--muted)" font-size="11" font-family="IBM Plex Mono, monospace">' + num(d.min_c) + "</text>");
       s.push('<text x="' + (x2 + 8).toFixed(1) + '" y="' + y + '" dominant-baseline="central" fill="var(--ink)" font-size="11.5" font-family="IBM Plex Mono, monospace">' + num(d.max_c) + "</text>");
 
@@ -1006,13 +1044,15 @@
       s.push('<rect class="hitrow" data-i="' + i + '" x="0" y="' + (padT + i * rowH) + '" width="' + W + '" height="' + rowH + '" fill="transparent"/>');
     });
 
+    if (N) s.push('<text x="' + (compact ? 2 : padL) + '" y="' + (H - 6) + '" fill="var(--muted)" font-size="10" font-family="IBM Plex Sans, sans-serif">függőleges vonás: a szokásos napi középhőmérséklet (1991–2020)</text>');
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     svg.innerHTML = s.join("");
     Array.prototype.forEach.call(svg.querySelectorAll(".hitrow"), function (r) {
       var d = days[+r.getAttribute("data-i")];
       var dt = new Date(d.datum + "T12:00:00");
       bindTip(r, "<b>" + esc(HU_DAY[dt.getDay()] + " " + d.datum) + "</b>" + (d.kod != null ? " · " + esc(wxText(d.kod)) : "") + "<br>" +
-        num(d.min_c, 1) + " – " + num(d.max_c, 1) + " °C" + (d.kozep_c != null ? " (közép " + num(d.kozep_c, 1) + ")" : "") + "<br>" +
+        num(d.min_c, 1) + " – " + num(d.max_c, 1) + " °C" + (d.kozep_c != null ? " (közép " + num(d.kozep_c, 1) + ")" : "") +
+        (norm(d) != null ? "<br>szokásos közép " + num(norm(d), 1) + " °C" : "") + "<br>" +
         "csapadék " + num(d.csapadek_mm, 1) + " mm · szél " + num(d.szel_max_kmh) + " km/h<br>" +
         "lökés " + num(d.szellokes_max_kmh) + " km/h · UV " + num(d.uv_max, 1));
     });
@@ -1661,6 +1701,7 @@
     renderWatchlist();
     refreshOfficial();
     refreshEnsemble();
+    refreshNormals();
   }
 
   /* ---------- error branching ---------- */
