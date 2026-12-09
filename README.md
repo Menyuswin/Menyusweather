@@ -31,7 +31,7 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
 - **48 órás összetett grafikon**: hőmérséklet és hőérzet, óránkénti csapadék (halványabb oszlop =
   kisebb esély) és szél (lökés, tartós, irány) közös időtengelyen; a profil küszöbei szaggatott
   vonalként látszanak. Végigpásztázható, mint az idővonal.
-- **Három hét csapadéka**: az elmúlt 14 nap és a következő 7 napi csapadéka, a csapadékmentes
+- **Csapadék, három hét**: az elmúlt 14 nap és a következő 7 napi csapadéka, a csapadékmentes
   napok jelölésével (ez magyarázza a tűzveszély-indexet).
 - **Levegő és pollen**: európai levegőminőségi index (EAQI), PM2,5, PM10 és fajonkénti
   pollen (köztük a parlagfű) az Open-Meteo levegőminőségi API-jából.
@@ -48,7 +48,7 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
 
 A fejlécben választható **profil** (Általános, Kert, Kerékpár) mást-mást tekint
 figyelmeztetésnek és riasztásnak; a választás a böngészőben megmarad. A pontos
-küszöbök mindig a lap alján, „Mikor szól a figyelő” alatt olvashatók, az aktuális
+küszöbök mindig a lap alján, „Mikor jelez az oldal” alatt olvashatók, az aktuális
 profilra kiírva. Az Általános profil értékei:
 
 | Jelenség | Figyelmeztetés | Riasztás |

@@ -151,7 +151,7 @@ x("UV: ha most is magas, „ma X óráig” a mondat", () => {
 });
 x("UV: télen nincs ablak", () => {
   const r = uvWindow(day24("2026-12-10", [0, 0.5, 1.1, 0.8], 10).concat(day24("2026-12-11", [0.4, 1], 11)), PROFILES.altalanos);
-  assert.strictEqual(r.nincs, true); assert(uvText(r).includes("nem szükséges"));
+  assert.strictEqual(r.nincs, true); assert(uvText(r).includes("napvédelem nem kell"));
 });
 console.log(w + " UV-teszt lefutott.");
 

@@ -379,7 +379,7 @@
   <header class="top">
     <div>
       <h1>Időjárás-ügyelet</h1>
-      <p class="tagline">Nem csak a hőmérséklet: a széllökés, az UV és a szárazság az, ami eldönti, kell-e tenni valamit. Élő Open-Meteo mérések, közvetlenül a böngészőből.</p>
+      <p class="tagline">Nem csak a hőmérséklet: a széllökés, az UV és a szárazság az, ami eldönti, kell-e tenni valamit. Élő Open-Meteo előrejelzés és a HungaroMet hivatalos figyelmeztetései.</p>
     </div>
     <div class="stamp">
       <div class="live" id="live" data-state="load"><span class="dot"></span><span id="live-txt">csatlakozás</span></div>
@@ -407,12 +407,12 @@
   <details class="push" id="push">
     <summary>Értesítések <span class="push-state" id="push-state"></span></summary>
     <div class="push-body">
-      <p class="push-help">A figyelt helyekre küld jelzést akkor is, ha az oldal nincs megnyitva. A hivatalos (HungaroMet) figyelmeztetéseket 5 percen belül, a saját riasztásokat óránként nézi; este 10 és reggel 7 között csak a narancs és piros jelzés jön.</p>
+      <p class="push-help">Akkor is szól a figyelt helyek miatt, ha az oldal nincs nyitva. A hivatalos (HungaroMet) figyelmeztetéseket 5 percenként, a saját riasztásokat óránként ellenőrzi. Este 10 és reggel 7 között csak a sürgős jelzés jön: a narancs és piros hivatalos figyelmeztetés, valamint a mai piros riasztás.</p>
       <label class="push-mode"><span>Miről szóljon</span>
         <select id="push-mode">
           <option value="hivatalos">csak a hivatalos figyelmeztetésekről</option>
-          <option value="riasztas" selected>hivatalos + saját piros riasztás</option>
-          <option value="mind">hivatalos + minden saját jelzés</option>
+          <option value="riasztas" selected>hivatalos és saját piros riasztás</option>
+          <option value="mind">hivatalos és minden saját jelzés, a sárga is</option>
         </select>
       </label>
       <div class="push-actions">
@@ -421,7 +421,7 @@
         <button type="button" class="toggle" id="push-off" hidden>Kikapcsolás</button>
       </div>
       <p class="push-msg" id="push-msg" role="status"></p>
-      <p class="push-note">A szerverre csak a figyelt helyek neve és ~1 km-re kerekített koordinátája, a profil és a választott mód kerül; kikapcsoláskor törlődik.</p>
+      <p class="push-note">A szerverre csak a figyelt helyek neve, kb. 1 km-re kerekített koordinátája, a profil és a választott mód kerül. Kikapcsoláskor ez törlődik.</p>
     </div>
   </details>
 
@@ -513,19 +513,19 @@
 
   <details class="block fold" data-fold="3het">
     <summary class="block-head">
-      <h2>Három hét csapadéka — elmúlt 14 nap és a következő 7</h2>
+      <h2>Csapadék — az elmúlt 14 nap és a következő 7</h2>
       <span class="hint" id="past-note"></span>
     </summary>
     <div class="chart-card"><svg id="past-chart" role="img" aria-label="Napi csapadék az elmúlt 14 napban és a következő 7 napra"></svg></div>
   </details>
 
   <footer class="foot">
-    <p class="official-credit">Hivatalos figyelmeztetések: HungaroMet, a <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">MeteoAlarm</a> (EUMETNET) közvetítésével, régiós (NUTS2) bontásban; a régió megkereséséhez használt határok: © EuroGeographics. Time delays between this website and the <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a> website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a>.</p>
+    <p class="official-credit">Hivatalos figyelmeztetések: HungaroMet, a <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">MeteoAlarm</a> (EUMETNET) közvetítésével, régiónként. Régióhatárok: © EuroGeographics for the administrative boundaries. Time delays between this website and the <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a> website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a>. Magyarul: ez az oldal késhet a www.meteoalarm.org-hoz képest; a legfrissebb hivatalos figyelmeztetések ott olvashatók.</p>
     <details class="fold rules-fold" data-fold="szabalyok">
-      <summary><h3 style="display:inline">Mikor szól a figyelő — <span id="rules-profile"></span> profil</h3></summary>
+      <summary><h3 style="display:inline">Mikor jelez az oldal — <span id="rules-profile"></span> profil</h3></summary>
       <ul id="rules" style="margin-top:8px"></ul>
     </details>
-    <p>Az adat forrása az <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> nyilvános, kulcs nélküli API-ja; a lap közvetlenül a te böngésződből hívja, szerver és fiók nélkül. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
+    <p>Az adat forrása az <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> nyilvános, kulcs nélküli API-ja; a lap közvetlenül a böngésződből kéri le, fiók nélkül. A hivatalos figyelmeztetéseket és az értesítéseket egy kis saját szerver (Cloudflare Worker) közvetíti. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
   </footer>
 </div>
 <div id="tip" role="status" aria-live="polite"></div>
@@ -1007,7 +1007,7 @@
         return "<li><b>" + esc(p.nev) + "</b> " + num(p.ertek, p.ertek < 10 ? 1 : 0) + " szem/m³ · " + pollenLevel(p.ertek) + "</li>";
       }).join("") + "</ul>";
     } else {
-      h += '<div class="sub">' + (air.pollen_adat ? "Most nem mérhető pollen a levegőben." : "Ehhez a helyhez nincs pollenadat.") + "</div>";
+      h += '<div class="sub">' + (air.pollen_adat ? "Most nincs számottevő pollen a levegőben." : "Ehhez a helyhez nincs pollenadat.") + "</div>";
     }
     h += "</div>";
     card.innerHTML = h;
@@ -1322,7 +1322,7 @@
 
   function renderAlerts(d) {
     var out = computeAlerts(d).slice(0, 6);
-    if (!out.length) out.push(["ok", "Nyugalom", "A következő öt napban egyik küszöböt sem lépi át az előrejelzés.", ""]);
+    if (!out.length) out.push(["ok", "Nincs jelzés", "Az előrejelzés a következő öt napban egyik küszöböt sem lépi át.", ""]);
     $("alerts").innerHTML = out.map(function (a) {
       return '<div class="alert" data-sev="' + a[0] + '"><span class="stripe"></span><span class="kind">' + esc(a[1]) +
         '</span><span class="what">' + esc(a[2]) + '</span><span class="when">' + esc(a[3]) + "</span></div>";
@@ -1375,7 +1375,7 @@
     if (r.hiba) { box.innerHTML = '<p class="off-none">A hivatalos figyelmeztetések most nem érhetők el.</p>'; return; }
     var src = 'Forrás: HungaroMet, <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">meteoalarm.org</a>';
     if (!r.figyelmeztetesek.length) {
-      box.innerHTML = '<p class="off-none">Hivatalos figyelmeztetés nincs érvényben (' + esc(r.regio_nev) + "). " + src + "</p>";
+      box.innerHTML = '<p class="off-none">' + esc(r.regio_nev) + ": nincs érvényben hivatalos figyelmeztetés. " + src + "</p>";
       return;
     }
     box.innerHTML = r.figyelmeztetesek.map(function (w) {
@@ -1491,7 +1491,7 @@
     var saved = pushSaved();
     if (!saved) return;
     pushMsg("Küldés…");
-    pushPost("/proba", { id: saved.id }).then(function () { pushMsg("Elküldve; pár másodpercen belül meg kell jelennie."); },
+    pushPost("/proba", { id: saved.id }).then(function () { pushMsg("Elküldve. Néhány másodpercen belül meg kell jelennie."); },
       function (e) { pushMsg(e.message); });
   });
 
@@ -1510,7 +1510,7 @@
       if (current && current.label === o.item.label) b.setAttribute("aria-current", "true");
       b.innerHTML = '<span class="ov-name">' + esc(o.item.label) + '</span><span class="ov-main">' + wxIcon(now.kod) +
         '<span class="num">' + num(now.homerseklet_c) + '°</span></span><span class="ov-alert">' +
-        (a ? esc(a[1] + " · " + a[3]) : "nyugalom") + "</span>";
+        (a ? esc(a[1] + " · " + a[3]) : "nincs jelzés") + "</span>";
       b.onclick = function () { select(o.item); };
       row.appendChild(b);
     });

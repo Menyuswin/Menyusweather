@@ -205,7 +205,7 @@
   }
   function uvText(w) {
     if (!w) return "";
-    if (w.nincs) return "Az UV ma és holnap sem éri el a 3-at, napvédelem nem szükséges.";
+    if (w.nincs) return "Az UV sem ma, sem holnap nem éri el a 3-at, napvédelem nem kell.";
     var hEnd = (+w.ig.slice(11, 13) + 1) + " óráig";
     var span = w.most ? (w.nap === "ma" ? "Ma " : "Holnap ") + hEnd : (w.nap === "ma" ? "Ma " : "Holnap ") + (+w.tol.slice(11, 13)) + " és " + (+w.ig.slice(11, 13) + 1) + " óra között";
     return span + " 3 feletti az UV (csúcs " + num(w.csucs, 1) + ", " + hhmm(w.csucs_ido) + "): " +
