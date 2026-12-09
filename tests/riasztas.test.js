@@ -216,3 +216,15 @@ console.log(z + " összefoglaló-teszt lefutott.");
   assert.ok(/3\.0 °C-kal melegebb/.test(txt) && /csapadék nem várható/.test(txt), txt);
   console.log("3 szokásos-teszt lefutott.");
 }
+
+// Saját profil: érvényes értékek bekerülnek, ellentmondóak és hibásak nem.
+{
+  const { customProfile, customValues } = api;
+  const p = customProfile({ gustNowWarn: "4", gustNowCrit: 7, rainDayWarn: "abc", heatWarn: 31, heatCrit: 30 });
+  assert.strictEqual(p.nev, "Saját"); assert.strictEqual(p.gustNowWarn, 4); assert.strictEqual(p.gustNowCrit, 7);
+  assert.strictEqual(p.rainDayWarn, 8);                                   // hibás: alapérték
+  assert.strictEqual(p.heatWarn, 30); assert.strictEqual(p.heatCrit, 34); // riaszt ≤ figyelmeztet: alapérték
+  assert.strictEqual(Object.keys(customValues(p)).length, 10);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(customValues(customProfile(null)))), JSON.parse(JSON.stringify(customValues(api.PROFILES.altalanos))));
+  console.log("5 saját-profil-teszt lefutott.");
+}

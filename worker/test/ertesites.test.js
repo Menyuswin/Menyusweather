@@ -61,3 +61,14 @@ test("helyenként egy üzenet, legfeljebb három sor", () => {
 test("lejárt kulcsok törlése", () => {
   assert.deepEqual(prune({ a: 10, b: 30 }, 20), { b: 30 });
 });
+
+test("saját profil: a küszöböket a szerver korlátok közé szorítja", () => {
+  const s = cleanSettings({ helyek: [{ nev: "Győr", lat: 47.68, lon: 17.63 }], profil: "sajat",
+    kuszobok: { gustNowWarn: 4, gustNowCrit: 7, rainHourWarn: 9999, heatWarn: 30, heatCrit: 20 } });
+  assert.equal(s.profil, "sajat");
+  assert.equal(s.kuszobok.gustNowWarn, 4);
+  assert.equal(s.kuszobok.gustNowCrit, 7);
+  assert.equal(s.kuszobok.rainHourWarn, 4);   // érvénytelen: alapérték
+  assert.equal(s.kuszobok.heatWarn, 30); assert.equal(s.kuszobok.heatCrit, 34);  // riaszt ≤ figyelmeztet: alapérték
+  assert.equal(cleanSettings({ helyek: [{ lat: 1, lon: 1 }], profil: "kert", kuszobok: { gustNowWarn: 1 } }).kuszobok, undefined);
+});

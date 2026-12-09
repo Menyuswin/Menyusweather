@@ -240,6 +240,13 @@
   .ens-note { font-size: 13px; color: var(--ink-2); margin: 8px 2px 0; max-width: 72ch; }
   .ens-note:empty { display: none; }
   .ens-key { display: block; font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .custom-edit { margin: 10px 0 4px; }
+  .custom-help { font-size: 13px; color: var(--ink-2); margin: 0 0 10px; max-width: 62ch; }
+  .custom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px 18px; margin-bottom: 10px; }
+  .custom-grid label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .custom-grid label span { flex: 1; }
+  .custom-grid input { width: 72px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); color: var(--ink); }
+  .custom-grid em { font-style: normal; color: var(--muted); width: 32px; }
   .fire-why { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
   /* push-értesítések */
   .push { margin: 4px 0 14px; font-size: 13px; }
@@ -546,6 +553,7 @@
     <details class="fold rules-fold" data-fold="szabalyok">
       <summary><h3 style="display:inline">Mikor jelez az oldal — <span id="rules-profile"></span> profil</h3></summary>
       <ul id="rules" style="margin-top:8px"></ul>
+      <div class="custom-edit" id="custom-edit"></div>
     </details>
     <p class="official-credit">Ikonok: <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a> (ISC licenc). Források és licencek: <a href="https://github.com/Menyuswin/Menyusweather/blob/main/HARMADIK-FELEK.md" target="_blank" rel="noopener">HARMADIK-FELEK.md</a>. Hivatalos figyelmeztetések: HungaroMet, a <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">MeteoAlarm</a> (EUMETNET) közvetítésével, régiónként. Régióhatárok: © EuroGeographics for the administrative boundaries. Time delays between this website and the <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a> website are possible. For the most up-to-date awareness information as published by the participating National Meteorological and Hydrological Services, please refer to <a href="https://www.meteoalarm.org" target="_blank" rel="noopener">www.meteoalarm.org</a>. Magyarul: ez az oldal késhet a www.meteoalarm.org-hoz képest; a legfrissebb hivatalos figyelmeztetések ott olvashatók.</p>
     <p>Időjárás-adat: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>; az oldal feldolgozza: riasztásokat és grafikonokat számol belőle). Levegőminőség és pollen: CAMS European air quality forecasts, ENSEMBLE data, Copernicus Atmosphere Monitoring Service (CAMS), az Open-Meteo közvetítésével. Bizonytalansági sáv: DWD ICON-EPS (Quelle: Deutscher Wetterdienst). Szokásos értékek (1991–2020): ERA5, Copernicus Climate Change Service; contains modified Copernicus Climate Change Service information 2026. Az Open-Meteo nyilvános, kulcs nélküli API; a lap közvetlenül a böngésződből kéri le, fiók nélkül. A hivatalos figyelmeztetéseket és az értesítéseket egy kis saját szerver (Cloudflare Worker) közvetíti. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
@@ -558,7 +566,7 @@
 (function () {
   "use strict";
   var L = window.UgyeletLogika;
-  var FORECAST_QUERY = L.FORECAST_QUERY, PAST_DAYS = L.PAST_DAYS, FORECAST_DAYS = L.FORECAST_DAYS, HOURS = L.HOURS, TL_HOURS = L.TL_HOURS, HU_DAY = L.HU_DAY, BF = L.BF, COMPASS = L.COMPASS, FIRE_LABEL = L.FIRE_LABEL, PROFILES = L.PROFILES, WX_TXT = L.WX_TXT, POLLEN = L.POLLEN, NNK_TXT = L.NNK_TXT, TL_ROWS = L.TL_ROWS, num = L.num, clamp01 = L.clamp01, beaufort = L.beaufort, wxText = L.wxText, hhmm = L.hhmm, compassDir = L.compassDir, aqiLevel = L.aqiLevel, pollenLevel = L.pollenLevel, buildAir = L.buildAir, buildNow = L.buildNow, todayIndex = L.todayIndex, buildDays = L.buildDays, buildPast = L.buildPast, drySpell = L.drySpell, hourStart = L.hourStart, buildTimeline = L.buildTimeline, buildHours = L.buildHours, fireDanger = L.fireDanger, assemble = L.assemble, runsText = L.runsText, timelineSummary = L.timelineSummary, uvWindow = L.uvWindow, uvText = L.uvText, rainNote = L.rainNote, dayName = L.dayName, nnkHeat = L.nnkHeat, timelineCells = L.timelineCells, firstTimelineAlert = L.firstTimelineAlert, computeAlerts = L.computeAlerts, ENSEMBLE_QUERY = L.ENSEMBLE_QUERY, buildEnsemble = L.buildEnsemble, alignEnsemble = L.alignEnsemble, NORMAL_DAILY = L.NORMAL_DAILY, normalRanges = L.normalRanges, doy = L.doy, buildNormals = L.buildNormals, anomaly = L.anomaly, anomalyText = L.anomalyText, ensembleSummary = L.ensembleSummary;
+  var FORECAST_QUERY = L.FORECAST_QUERY, PAST_DAYS = L.PAST_DAYS, FORECAST_DAYS = L.FORECAST_DAYS, HOURS = L.HOURS, TL_HOURS = L.TL_HOURS, HU_DAY = L.HU_DAY, BF = L.BF, COMPASS = L.COMPASS, FIRE_LABEL = L.FIRE_LABEL, PROFILES = L.PROFILES, WX_TXT = L.WX_TXT, POLLEN = L.POLLEN, NNK_TXT = L.NNK_TXT, TL_ROWS = L.TL_ROWS, num = L.num, clamp01 = L.clamp01, beaufort = L.beaufort, wxText = L.wxText, hhmm = L.hhmm, compassDir = L.compassDir, aqiLevel = L.aqiLevel, pollenLevel = L.pollenLevel, buildAir = L.buildAir, buildNow = L.buildNow, todayIndex = L.todayIndex, buildDays = L.buildDays, buildPast = L.buildPast, drySpell = L.drySpell, hourStart = L.hourStart, buildTimeline = L.buildTimeline, buildHours = L.buildHours, fireDanger = L.fireDanger, assemble = L.assemble, runsText = L.runsText, timelineSummary = L.timelineSummary, uvWindow = L.uvWindow, uvText = L.uvText, rainNote = L.rainNote, dayName = L.dayName, nnkHeat = L.nnkHeat, timelineCells = L.timelineCells, firstTimelineAlert = L.firstTimelineAlert, computeAlerts = L.computeAlerts, ENSEMBLE_QUERY = L.ENSEMBLE_QUERY, CUSTOM_FIELDS = L.CUSTOM_FIELDS, customProfile = L.customProfile, customValues = L.customValues, buildEnsemble = L.buildEnsemble, alignEnsemble = L.alignEnsemble, NORMAL_DAILY = L.NORMAL_DAILY, normalRanges = L.normalRanges, doy = L.doy, buildNormals = L.buildNormals, anomaly = L.anomaly, anomalyText = L.anomalyText, ensembleSummary = L.ensembleSummary;
 
   var GEO_URL = "https://geocoding-api.open-meteo.com/v1/search";
   var FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
@@ -568,6 +576,10 @@
     try { var k = localStorage.getItem("ugyelet.profil"); if (k && PROFILES[k]) return k; } catch (e) {}
     return "altalanos";
   }
+  // saját küszöbök: a böngészőben, a „Saját” profilhoz
+  var CUSTOM_KEY = "ugyelet.kuszobok";
+  function loadCustom() { try { return JSON.parse(localStorage.getItem(CUSTOM_KEY) || "null"); } catch (e) { return null; } }
+  PROFILES.sajat = customProfile(loadCustom());
   var profileKey = loadProfile(), TH = PROFILES[profileKey];
   var current = null, lastData = null, pollTimer = null, reqSeq = 0, shownLabel = null, lastStamp = null;
   var $ = function (id) { return document.getElementById(id); };
@@ -657,7 +669,7 @@
       if (item.place) q.push("hely=" + encodeURIComponent(item.place));
       else if (item.lat != null) q.push("lat=" + item.lat + "&lon=" + item.lon + "&nev=" + encodeURIComponent(item.label));
     }
-    if (profileKey !== "altalanos") q.push("profil=" + profileKey);
+    if (profileKey !== "altalanos" && profileKey !== "sajat") q.push("profil=" + profileKey);
     return location.pathname + (q.length ? "?" + q.join("&") : "");
   }
   function syncUrl() {
@@ -666,7 +678,7 @@
   function itemFromUrl() {
     var p = new URLSearchParams(location.search);
     var pk = p.get("profil");
-    if (pk && PROFILES[pk]) { profileKey = pk; TH = PROFILES[pk]; }
+    if (pk && PROFILES[pk] && pk !== "sajat") { profileKey = pk; TH = PROFILES[pk]; }
     var hely = p.get("hely");
     if (hely) return { label: hely, place: hely };
     var lat = parseFloat(p.get("lat")), lon = parseFloat(p.get("lon"));
@@ -689,6 +701,42 @@
       "<b>Tűzveszély:</b> saját, egyszerűsített 1–5-ös index, 3-tól figyelmeztet, 4-től riaszt. 10 °C alatti napi maximumnál, illetve csapadékos napon párás levegőben mindig 1-es."
     ];
     $("rules").innerHTML = li.map(function (x) { return "<li>" + x + "</li>"; }).join("");
+    renderCustomEditor();
+  }
+  // a küszöbök szerkesztése: a „Saját” profil mezői, vagy egy gomb, amely a mostani profilból indítja
+  function applyProfile() {
+    try { localStorage.setItem("ugyelet.profil", profileKey); } catch (e) {}
+    renderProfileSelect(); renderRules(); renderOverview(); syncUrl(); pushResync();
+    if (lastData) { renderAlerts(lastData); renderTimeline(lastData.idovonal || []); renderSun(lastData); renderCombo(lastData.idovonal || []); }
+  }
+  function saveCustom(values) {
+    PROFILES.sajat = customProfile(values);
+    try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(customValues(PROFILES.sajat))); } catch (e) {}
+    if (profileKey === "sajat") TH = PROFILES.sajat;
+  }
+  function renderCustomEditor() {
+    var box = $("custom-edit");
+    if (profileKey !== "sajat") {
+      box.innerHTML = '<button type="button" class="toggle" id="custom-start">Küszöbök szerkesztése (saját profil)</button>';
+      $("custom-start").onclick = function () {
+        saveCustom(customValues(PROFILES[profileKey])); profileKey = "sajat"; TH = PROFILES.sajat; applyProfile();
+        var f = $("custom-edit").querySelector("input"); if (f) f.focus();
+      };
+      return;
+    }
+    var vals = customValues(PROFILES.sajat);
+    box.innerHTML = '<p class="custom-help">Írd át a küszöböket; a böngésző megjegyzi. A riasztás küszöbe legyen magasabb a figyelmeztetésnél, különben az alapérték marad. Az UV, a fagy és a levegő az Általános profil szerint működik.</p><div class="custom-grid">' +
+      CUSTOM_FIELDS.map(function (f) {
+        return '<label><span>' + esc(f[1]) + '</span><input type="number" inputmode="decimal" data-k="' + f[0] + '" min="' + f[3] + '" max="' + f[4] + '" step="' + f[5] + '" value="' + vals[f[0]] + '"> <em>' + f[2] + "</em></label>";
+      }).join("") + '</div><button type="button" class="toggle" id="custom-reset">Visszaállítás az Általánosra</button>';
+    Array.prototype.forEach.call(box.querySelectorAll("input"), function (inp) {
+      inp.onchange = function () {
+        var v = {};
+        Array.prototype.forEach.call(box.querySelectorAll("input"), function (i) { v[i.getAttribute("data-k")] = i.value; });
+        saveCustom(v); applyProfile();
+      };
+    });
+    $("custom-reset").onclick = function () { saveCustom({}); applyProfile(); };
   }
   function renderProfileSelect() {
     var sel = $("profile");
@@ -1573,7 +1621,8 @@
     }).then(function (sub) {
       return pushPlaces().then(function (helyek) {
         if (!helyek.length) throw new Error("Nincs figyelt hely, amelyre értesítést lehetne kérni.");
-        return pushPost("/feliratkozas", { id: saved.id, subscription: sub.toJSON(), helyek: helyek, profil: profileKey, mod: mode });
+        return pushPost("/feliratkozas", { id: saved.id, subscription: sub.toJSON(), helyek: helyek, profil: profileKey, mod: mode,
+          kuszobok: profileKey === "sajat" ? customValues(PROFILES.sajat) : undefined });
       });
     }).then(function () {
       pushStore({ id: saved.id, mod: mode });
@@ -1825,9 +1874,7 @@
 
   $("profile").addEventListener("change", function () {
     profileKey = this.value; TH = PROFILES[profileKey];
-    try { localStorage.setItem("ugyelet.profil", profileKey); } catch (e) {}
-    renderRules(); renderOverview(); syncUrl(); pushResync();
-    if (lastData) { renderAlerts(lastData); renderTimeline(lastData.idovonal || []); renderSun(lastData); renderCombo(lastData.idovonal || []); }
+    applyProfile();
   });
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });

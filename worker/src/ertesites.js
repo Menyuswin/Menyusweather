@@ -23,11 +23,20 @@ export function cleanSettings(data) {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) throw new Error("Hibás hely");
     return { nev: String(h.nev || "").trim().slice(0, 60) || "Hely", lat: round2(lat), lon: round2(lon) };
   });
-  return {
-    helyek,
-    profil: L.PROFILES[data.profil] ? data.profil : "altalanos",
-    mod: MODES.includes(data.mod) ? data.mod : "riasztas"
-  };
+  const profil = data.profil === "sajat" || L.PROFILES[data.profil] ? data.profil : "altalanos";
+  const out = { helyek, profil, mod: MODES.includes(data.mod) ? data.mod : "riasztas" };
+  // saját profilnál a (korlátok közé szorított) küszöbök is mennek; a szerver nem bízik a kliens értékeiben
+  if (profil === "sajat") out.kuszobok = L.customValues(L.customProfile(data.kuszobok));
+  return out;
+}
+
+// A feliratkozás küszöbprofilja és egy azonosító a csoportosításhoz (azonos küszöbű feliratkozók közös számítása).
+export function profileOf(sub) {
+  if (sub.profil === "sajat") return L.customProfile(sub.kuszobok);
+  return L.PROFILES[sub.profil] || L.PROFILES.altalanos;
+}
+export function profileId(sub) {
+  return sub.profil === "sajat" ? "sajat:" + JSON.stringify(L.customValues(L.customProfile(sub.kuszobok))) : sub.profil;
 }
 
 export function budapestHour(now) {
@@ -107,7 +116,7 @@ export function mergeForecast(dailyRes, hourlyRes) {
   const D = Array.isArray(dailyRes) ? dailyRes : [dailyRes], H = Array.isArray(hourlyRes) ? hourlyRes : [hourlyRes];
   return D.map((d, i) => ({ current: H[i]?.current, hourly: H[i]?.hourly, daily: d.daily, elevation: d.elevation }));
 }
-export function ownAlerts(om, place, profil) {
+export function ownAlerts(om, place, profile) {
   const d = L.assemble({ lat: place.lat, lon: place.lon, magassag_m: null, feloldva: { nev: place.nev, tovabbi_talalatok: [] } }, om);
-  return L.computeAlerts(d, L.PROFILES[profil] || L.PROFILES.altalanos);
+  return L.computeAlerts(d, profile);
 }

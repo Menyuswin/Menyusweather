@@ -491,7 +491,40 @@
     return parts.join("; ") + " (az 1991–2020-as átlaghoz képest).";
   }
 
+  // ---------- saját profil: a szerkeszthető küszöbök ----------
+  // kulcs, felirat, egység, alsó és felső korlát, lépés
+  var CUSTOM_FIELDS = [
+    ["gustNowWarn", "Széllökés: figyelmeztet", "Bf", 1, 11, 1], ["gustNowCrit", "Széllökés: riaszt", "Bf", 2, 12, 1],
+    ["gustDayWarn", "Napi lökésmaximum: figyelmeztet", "km/h", 20, 200, 1], ["gustDayCrit", "Napi lökésmaximum: riaszt", "km/h", 25, 250, 1],
+    ["rainHourWarn", "Óránkénti eső: figyelmeztet", "mm", 0.5, 100, 0.5], ["rainHourCrit", "Óránkénti eső: riaszt", "mm", 1, 150, 0.5],
+    ["rainDayWarn", "Napi eső: figyelmeztet", "mm", 1, 300, 1], ["rainDayCrit", "Napi eső: riaszt", "mm", 2, 400, 1],
+    ["heatWarn", "Napi maximum: figyelmeztet", "°C", 15, 45, 1], ["heatCrit", "Napi maximum: riaszt", "°C", 16, 50, 1]
+  ];
+  // Az Általános profilból indul; érvénytelen vagy ellentmondó (riaszt ≤ figyelmeztet) értéknél az alapérték marad.
+  function customProfile(values) {
+    var base = PROFILES.altalanos, out = {};
+    Object.keys(base).forEach(function (k) { out[k] = base[k]; });
+    out.nev = "Saját";
+    var v = values && typeof values === "object" ? values : {};
+    CUSTOM_FIELDS.forEach(function (f) {
+      var x = Number(v[f[0]]);
+      if (v[f[0]] != null && v[f[0]] !== "" && isFinite(x) && x >= f[3] && x <= f[4]) out[f[0]] = Math.round(x / f[5]) * f[5];
+    });
+    [["gustNowWarn", "gustNowCrit"], ["gustDayWarn", "gustDayCrit"], ["rainHourWarn", "rainHourCrit"], ["rainDayWarn", "rainDayCrit"], ["heatWarn", "heatCrit"]].forEach(function (pr) {
+      if (out[pr[1]] <= out[pr[0]]) { out[pr[0]] = base[pr[0]]; out[pr[1]] = base[pr[1]]; }
+    });
+    return out;
+  }
+  function customValues(profile) {
+    var o = {};
+    CUSTOM_FIELDS.forEach(function (f) { o[f[0]] = profile[f[0]]; });
+    return o;
+  }
+
   root.UgyeletLogika = {
+    CUSTOM_FIELDS: CUSTOM_FIELDS,
+    customProfile: customProfile,
+    customValues: customValues,
     NORMAL_DAILY: NORMAL_DAILY,
     normalRanges: normalRanges,
     doy: doy,

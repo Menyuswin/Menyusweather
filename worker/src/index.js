@@ -9,7 +9,7 @@
 // óránként egyszer a saját, profil szerinti riasztások is.
 import { FEED_URL, compactFeed, forPoint } from "./logika.js";
 import { decodeKey, receiverKey, sendPush } from "./webpush.js";
-import { cleanSettings, candidates, pending, messages, prune, placeKey, forecastUrls, mergeForecast, ownAlerts } from "./ertesites.js";
+import { cleanSettings, candidates, pending, messages, prune, placeKey, forecastUrls, mergeForecast, ownAlerts, profileOf, profileId } from "./ertesites.js";
 
 const CACHE_SECONDS = 120;
 const APP_URL = "https://menyuswin.github.io/Menyusweather/";
@@ -173,8 +173,8 @@ async function ownAlertsFor(subs) {
     if (r.mod === "hivatalos") continue;
     for (const p of r.helyek) {
       const k = placeKey(p);
-      if (!places.has(k)) places.set(k, { place: p, profilok: new Set() });
-      places.get(k).profilok.add(r.profil);
+      if (!places.has(k)) places.set(k, { place: p, profilok: new Map() });
+      places.get(k).profilok.set(profileId(r), profileOf(r));
     }
   }
   const byProfile = {}, list = [...places.values()];
@@ -184,8 +184,8 @@ async function ownAlertsFor(subs) {
       const [d, h] = await Promise.all([fetch(u.daily).then(r => r.json()), fetch(u.hourly).then(r => r.json())]);
       mergeForecast(d, h).forEach((om, j) => {
         const c = chunk[j];
-        for (const prof of c.profilok) {
-          try { (byProfile[prof] ||= {})[placeKey(c.place)] = ownAlerts(om, c.place, prof); }
+        for (const [id, prof] of c.profilok) {
+          try { (byProfile[id] ||= {})[placeKey(c.place)] = ownAlerts(om, c.place, prof); }
           catch (e) { console.error("Riasztásszámítás", e.message); }
         }
       });
@@ -203,7 +203,7 @@ async function runScheduled(env, now, ctx) {
   const own = hourly ? await ownAlertsFor(subs) : null;
   for (const [key, rec] of subs) {
     try {
-      const list = pending(rec, candidates(rec, official, own ? own[rec.profil] || {} : null), now);
+      const list = pending(rec, candidates(rec, official, own ? own[profileId(rec)] || {} : null), now);
       const before = JSON.stringify(rec.elkuldve || {});
       rec.elkuldve = prune(rec.elkuldve, now);
       let gone = false;

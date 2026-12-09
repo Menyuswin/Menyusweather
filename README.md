@@ -53,6 +53,13 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
 
 ## Riasztási profilok és küszöbök
 
+**Saját profil.** A láblécben, a „Mikor jelez az oldal” alatt a küszöbök átírhatók: széllökés (Beaufort és napi
+km/h), óránkénti és napi eső, napi maximum hőmérséklet. A „Küszöbök szerkesztése” gomb az éppen kiválasztott
+profilból indul, és külön „Saját” profilt hoz létre; a böngésző megjegyzi, a megosztható linkbe nem kerül.
+Érvénytelen vagy ellentmondó érték (riasztás ≤ figyelmeztetés) helyett az Általános érték marad. Az UV, a fagy és
+a levegő az Általános profil szerint működik. Push-értesítésnél a küszöbök a szerverre is felkerülnek (a szerver
+korlátok közé szorítja őket), így az értesítések is a saját küszöbök szerint szólnak.
+
 A fejlécben választható **profil** (Általános, Kert, Kerékpár) mást-mást tekint
 figyelmeztetésnek és riasztásnak; a választás a böngészőben megmarad. A pontos
 küszöbök mindig a lap alján, „Mikor jelez az oldal” alatt olvashatók, az aktuális
