@@ -25,6 +25,7 @@ vm.runInNewContext(js, sandbox);
 assert(api, "a tesztkapu nem hívódott meg");
 
 const { computeAlerts, nnkHeat, PROFILES, aqiLevel } = api;
+const hhmm = (iso) => String(iso).slice(11, 16);
 const day = (datum, o) => Object.assign({ datum, min_c: 10, max_c: 20, kozep_c: 15, csapadek_mm: 0, szellokes_max_kmh: 20, uv_max: 2, kod: 1 }, o || {});
 const days = (arr) => arr.map((o, i) => day("2026-07-" + String(10 + i).padStart(2, "0"), o));
 const eq = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
@@ -140,3 +141,31 @@ v("nincs dupla riasztás: az óránkénti szélriasztás mellett a napi nem ism�
   assert.strictEqual(al.filter((a) => a[1] === "Széllökés")[0][0], "crit");
 });
 console.log(q + " összehangolási teszt lefutott.");
+
+// ---- UV-ablak ----
+const { uvWindow, uvText } = api;
+let w = 0;
+const x = (name, fn) => { fn(); w++; console.log("ok  " + name); };
+const day24 = (date, uvs, from) => uvs.map((uv, k) => hour(date + "T" + String((from || 0) + k).padStart(2, "0") + ":00", { uv }));
+x("UV: a mai ablak eleje, vége és csúcsa", () => {
+  const hs = day24("2026-07-10", [0, 1, 2, 4, 6.4, 5, 3.2, 1], 8);
+  const r = uvWindow(hs, PROFILES.altalanos);
+  assert.strictEqual(r.nap, "ma"); assert.strictEqual(hhmm(r.tol), "11:00"); assert.strictEqual(hhmm(r.ig), "14:00");
+  assert.strictEqual(r.csucs, 6.4); assert.strictEqual(r.eros, true);
+  assert(uvText(r).startsWith("Ma 11 és 15 óra között"));
+});
+x("UV: ha ma már nincs, a holnapi ablakot mutatja", () => {
+  const hs = day24("2026-07-10", [0.5, 0, 0], 20).concat(day24("2026-07-11", [1, 3.5, 4, 2], 10));
+  const r = uvWindow(hs, PROFILES.altalanos);
+  assert.strictEqual(r.nap, "holnap"); assert.strictEqual(r.eros, false);
+  assert(uvText(r).startsWith("Holnap 11 és 13 óra között"));
+});
+x("UV: ha most is magas, „ma X óráig” a mondat", () => {
+  const r = uvWindow(day24("2026-07-10", [5, 4, 2], 13), PROFILES.altalanos);
+  assert(uvText(r).startsWith("Ma 15 óráig"));
+});
+x("UV: télen nincs ablak", () => {
+  const r = uvWindow(day24("2026-12-10", [0, 0.5, 1.1, 0.8], 10).concat(day24("2026-12-11", [0.4, 1], 11)), PROFILES.altalanos);
+  assert.strictEqual(r.nincs, true); assert(uvText(r).includes("nem szükséges"));
+});
+console.log(w + " UV-teszt lefutott.");

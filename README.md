@@ -20,8 +20,12 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
 - **72 órás idővonal**: soronként eső, zivatar, szél, hőmérséklet és UV, óránként a kiválasztott
   profil küszöbei szerint színezve (halvány: jelen van, sárga: figyelmeztetés, piros: riasztás),
   éjszakai sávval és napváltással; egérrel vagy ujjal végigpásztázható. Mobilon 48 óra látszik.
-- **Óránkénti csapadék és időjárás**: oszlop a csapadék, alatta ikon és az eső esélye;
-  zivatarnál és heves esőnél riaszt. Időjárási ikon az aktuális mérésnél és a napi sorokban.
+- **UV-ablak**: egy mondat arról, mikor 3 feletti az UV ma (vagy holnap), napkeltével és napnyugtával.
+- **48 órás összetett grafikon**: hőmérséklet és hőérzet, óránkénti csapadék (halványabb oszlop =
+  kisebb esély) és szél (lökés, tartós, irány) közös időtengelyen; a profil küszöbei szaggatott
+  vonalként látszanak. Végigpásztázható, mint az idővonal.
+- **Három hét csapadéka**: az elmúlt 14 nap és a következő 7 napi csapadéka, a csapadékmentes
+  napok jelölésével (ez magyarázza a tűzveszély-indexet).
 - **Levegő és pollen**: európai levegőminőségi index (EAQI), PM2,5, PM10 és fajonkénti
   pollen (köztük a parlagfű) az Open-Meteo levegőminőségi API-jából.
 - **Áttekintés**: a figyelt helyek egy sorban, a legsúlyosabb riasztással.
@@ -29,7 +33,6 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
 - **Offline tartalék és telepítés**: az utolsó sikeres adatot helyenként a böngésző
   őrzi, és hiba esetén ezt mutatja „régi adat” jelzéssel; a lap telepíthető
   alkalmazásként (PWA).
-- **12 órás szélcsík**: oszlop a lökés, belső sáv a tartós szél, alatta a szélirány.
 - **Helykeresés és figyelt helyek**: névre keres, a többértelmű találatoknál
   (pl. Budapest/Georgia) felkínálja az alternatívákat; a mentett helyek a
   böngésző `localStorage`-ában maradnak.
