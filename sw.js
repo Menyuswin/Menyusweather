@@ -1,8 +1,8 @@
 /* Időjárás-ügyelet: egyszerű service worker.
    Csak a saját fájlokat tárolja (hálózat-első, offline tartalék). Az Open-Meteo hívásokat nem érinti:
    az utolsó adatot az oldal maga őrzi a localStorage-ban. */
-var CACHE = "ugyelet-v1";
-var SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
+var CACHE = "ugyelet-v2";
+var SHELL = ["./", "index.html", "ugyelet-logika.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

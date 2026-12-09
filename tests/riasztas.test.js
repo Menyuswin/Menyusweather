@@ -1,29 +1,13 @@
 // Futtatás: node tests/riasztas.test.js
-// Az index.html szkriptjét DOM-csonkokkal futtatja, és a riasztási logikát ellenőrzi (nincs függőség).
+// A riasztási logika tesztjei (nincs függőség).
 const fs = require("fs"), vm = require("vm"), path = require("path"), assert = require("assert");
 
-const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const js = html.slice(html.indexOf("<script>") + 8, html.indexOf("</script>"));
-
-function stub() {
-  return new Proxy(function () {}, {
-    get: (t, p) => (p === Symbol.toPrimitive ? () => "" : p === "length" ? 0 : stub()),
-    apply: () => stub(), set: () => true, construct: () => stub()
-  });
-}
-let api;
-const sandbox = {
-  document: { getElementById: stub, createElement: stub, addEventListener() {}, querySelectorAll: () => [] },
-  localStorage: { getItem: () => null, setItem() {} },
-  navigator: {}, location: { protocol: "file:", search: "", pathname: "/", origin: "" },
-  history: { replaceState() {} }, URLSearchParams,
-  fetch: () => new Promise(() => {}), setTimeout: () => 0, clearTimeout() {},
-  __UGYELET_TEST__: (x) => { api = x; }
-};
-sandbox.window = sandbox;
-sandbox.window.matchMedia = () => ({ matches: false, addEventListener() {} });
-vm.runInNewContext(js, sandbox);
-assert(api, "a tesztkapu nem hívódott meg");
+// A közös logikát (ugyelet-logika.js) önmagában futtatja: nincs DOM, nincs hálózat.
+const src = fs.readFileSync(path.join(__dirname, "..", "ugyelet-logika.js"), "utf8");
+const sandbox = {};
+vm.runInNewContext(src, sandbox);
+const api = sandbox.UgyeletLogika;
+assert(api, "a közös logika nem töltődött be");
 
 const { computeAlerts, nnkHeat, PROFILES, aqiLevel } = api;
 const hhmm = (iso) => String(iso).slice(11, 16);
