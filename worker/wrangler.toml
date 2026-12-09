@@ -4,10 +4,10 @@ compatibility_date = "2026-01-01"
 workers_dev = true
 preview_urls = false
 
-# A feliratkozások (KV). Az id-t a "wrangler kv namespace create SUBS" adja telepítéskor.
+# A feliratkozások (KV, címe: idojaras-ugyelet-feliratkozasok). A kódban SUBS néven érhető el.
 [[kv_namespaces]]
 binding = "SUBS"
-id = "HELYI-PROBA"
+id = "00772568ff3742eabf186de0fb67eecb"
 
 # 5 percenként: hivatalos figyelmeztetések; óránként (a 0. percben) a saját riasztások is.
 [triggers]
