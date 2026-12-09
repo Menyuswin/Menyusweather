@@ -360,7 +360,70 @@
   // 3 riasztás, −1 hideg (halvány). Az intenzitás (0–1) csak a halvány szint árnyalatát adja.
   var TL_ROWS = [["eso", "Eső", "eső"], ["zivatar", "Zivatar", "zivatar"], ["szel", "Szél", "széllökés"], ["hom", "Hőmérs.", "hőség"], ["uv", "UV", "UV"]];
 
+  // ---------- ensemble: a DWD ICON-EPS 40 futása (Open-Meteo ensemble API) ----------
+  var ENSEMBLE_QUERY = { hourly: "temperature_2m,wind_gusts_10m", models: "icon_seamless", forecast_days: 3,
+    timezone: "auto", wind_speed_unit: "kmh" };
+  function pct(sorted, q) { return sorted.length ? sorted[Math.round(q * (sorted.length - 1))] : null; }
+  // ido -> { t_lo, t_hi, g_lo, g_hi, g_tagok: a lökésértékek rendezve } ; 10. és 90. percentilis
+  function buildEnsemble(ens) {
+    var h = ens && ens.hourly, out = {};
+    if (!h || !h.time) return null;
+    var tk = Object.keys(h).filter(function (k) { return k.indexOf("temperature_2m") === 0; });
+    var gk = Object.keys(h).filter(function (k) { return k.indexOf("wind_gusts_10m") === 0; });
+    if (tk.length < 5) return null;
+    h.time.forEach(function (ido, i) {
+      var t = tk.map(function (k) { return h[k][i]; }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
+      var g = gk.map(function (k) { return h[k][i]; }).filter(function (v) { return v != null; }).sort(function (a, b) { return a - b; });
+      if (t.length < 5) return;
+      var ok = g.length >= 5;
+      out[ido] = { t_lo: pct(t, 0.1), t_med: pct(t, 0.5), t_hi: pct(t, 0.9),
+        g_lo: ok ? pct(g, 0.1) : null, g_med: ok ? pct(g, 0.5) : null, g_hi: ok ? pct(g, 0.9) : null, g_tagok: g };
+    });
+    return out;
+  }
+  // A sávot az oldalon látható előrejelzés köré igazítja: a futások szórását (10–90%) a medián helyett a fő
+  // előrejelzéshez méri, így a vonal mindig a sávban marad, és a sáv szélessége a bizonytalanság mértéke.
+  function alignEnsemble(h, e) {
+    if (!e) return null;
+    var dt = h.homerseklet_c != null ? h.homerseklet_c - e.t_med : 0;
+    var dg = h.szellokes_kmh != null && e.g_med != null ? h.szellokes_kmh - e.g_med : 0;
+    return { t_lo: e.t_lo + dt, t_hi: e.t_hi + dt,
+      g_lo: e.g_lo == null ? null : Math.max(0, e.g_lo + dg), g_hi: e.g_hi == null ? null : Math.max(0, e.g_hi + dg),
+      g_tagok: e.g_tagok.map(function (v) { return Math.max(0, v + dg); }) };
+  }
+  // Egy mondat arról, mennyire biztos a következő órák előrejelzése; gustWarn: a profil lökésküszöbe km/h-ban.
+  function ensembleSummary(hours, ens, gustWarn, today) {
+    if (!ens) return "";
+    var worstT = null, worstG = null, gustRisk = null;
+    hours.forEach(function (hh) {
+      var e = hh.ens || alignEnsemble(hh, ens[hh.ido]);
+      if (!e) return;
+      if (!worstT || e.t_hi - e.t_lo > worstT.e.t_hi - worstT.e.t_lo) worstT = { h: hh, e: e };
+      if (e.g_hi != null && (!worstG || e.g_hi - e.g_lo > worstG.e.g_hi - worstG.e.g_lo)) worstG = { h: hh, e: e };
+      if (gustWarn && e.g_tagok.length && (hh.szellokes_kmh || 0) < gustWarn) {
+        var share = e.g_tagok.filter(function (v) { return v >= gustWarn; }).length / e.g_tagok.length;
+        if (share >= 0.2 && (!gustRisk || share > gustRisk.share)) gustRisk = { h: hh, share: share };
+      }
+    });
+    if (!worstT) return "";
+    var when = function (hh) { return dayName(hh.ido.slice(0, 10), today) + " " + hh.ido.slice(11, 16) + " körül"; };
+    var tSpread = worstT.e.t_hi - worstT.e.t_lo, gSpread = worstG ? worstG.e.g_hi - worstG.e.g_lo : 0, parts = [];
+    if (tSpread < 3 && gSpread < 20) parts.push("Az előrejelzés megbízható: a modellfutások legfeljebb " + num(tSpread, 0) + " °C-kal térnek el egymástól");
+    else {
+      if (tSpread >= 3) parts.push("A hőmérséklet " + when(worstT.h) + " a legbizonytalanabb: " + num(worstT.e.t_lo, 0) + " és " + num(worstT.e.t_hi, 0) + " °C között lehet");
+      if (gSpread >= 20) parts.push("a lökés " + when(worstG.h) + " " + num(worstG.e.g_lo) + " és " + num(worstG.e.g_hi) + " km/h között");
+    }
+    if (gustRisk) parts.push("a futások " + Math.round(gustRisk.share * 100) + "%-a " +
+      (gSpread >= 20 && gustRisk.h === worstG.h ? "ekkor" : when(gustRisk.h)) + " a figyelmeztetési küszöb feletti lökést mutat");
+    var txt = parts.join("; ");
+    return txt.charAt(0).toUpperCase() + txt.slice(1) + ".";
+  }
+
   root.UgyeletLogika = {
+    ENSEMBLE_QUERY: ENSEMBLE_QUERY,
+    buildEnsemble: buildEnsemble,
+    alignEnsemble: alignEnsemble,
+    ensembleSummary: ensembleSummary,
     FORECAST_QUERY: FORECAST_QUERY,
     PAST_DAYS: PAST_DAYS,
     FORECAST_DAYS: FORECAST_DAYS,

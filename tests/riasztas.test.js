@@ -181,3 +181,18 @@ console.log(z + " összefoglaló-teszt lefutott.");
   assert.ok(fireDanger({ szellokes_kmh: 50, paratartalom_pct: 25 }, 34, 12).fokozat >= 4);
   console.log("4 tűzveszély-teszt lefutott.");
 }
+
+// Ensemble: percentilisek és a fő előrejelzés köré igazított sáv.
+{
+  const { buildEnsemble, alignEnsemble, ensembleSummary } = api;
+  const hourly = { time: ["2026-12-10T12:00"] };
+  for (let m = 0; m < 10; m++) { hourly["temperature_2m_member" + m] = [m]; hourly["wind_gusts_10m_member" + m] = [20 + m * 4]; }
+  const e = buildEnsemble({ hourly })["2026-12-10T12:00"];
+  assert.strictEqual(e.t_lo, 1); assert.strictEqual(e.t_hi, 8);
+  const a = alignEnsemble({ homerseklet_c: 10, szellokes_kmh: 30 }, e);
+  assert.ok(a.t_lo < 10 && a.t_hi > 10, "a fő előrejelzés a sávban van");
+  assert.strictEqual(Math.round(a.t_hi - a.t_lo), 7);
+  const txt = ensembleSummary([{ ido: "2026-12-10T12:00", homerseklet_c: 10, szellokes_kmh: 30 }], { "2026-12-10T12:00": e }, 39, "2026-12-10");
+  assert.ok(/legbizonytalanabb/.test(txt) && /futások/.test(txt), txt);
+  console.log("3 ensemble-teszt lefutott.");
+}

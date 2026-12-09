@@ -30,7 +30,10 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
 - **UV-ablak**: egy mondat arról, mikor 3 feletti az UV ma (vagy holnap), napkeltével és napnyugtával.
 - **48 órás összetett grafikon**: hőmérséklet és hőérzet, óránkénti csapadék (halványabb oszlop =
   kisebb esély) és szél (lökés, tartós, irány) közös időtengelyen; a profil küszöbei szaggatott
-  vonalként látszanak. Végigpásztázható, mint az idővonal.
+  vonalként látszanak. Végigpásztázható, mint az idővonal. A hőmérséklet körüli sáv és a lökésoszlopok
+  vékony vonala a bizonytalanságot mutatja (a DWD ICON-EPS 40 futásának 10–90%-os szórása, az
+  Open-Meteo ensemble API-jából, a fő előrejelzés köré igazítva); alatta egy mondat mondja ki, mennyire
+  biztos az előrejelzés, és jelzi, ha a futások egy része már a küszöb feletti lökést mutat.
 - **Csapadék, három hét**: az elmúlt 14 nap és a következő 7 napi csapadéka, a csapadékmentes
   napok jelölésével (ez magyarázza a tűzveszély-indexet).
 - **Levegő és pollen**: európai levegőminőségi index (EAQI), PM2,5, PM10 és fajonkénti
