@@ -96,3 +96,47 @@ t("a riasztások súlyosság szerint rendezettek", () => {
   assert.strictEqual(al[0][0], "crit");
 });
 console.log("\n" + n + " teszt lefutott.");
+
+// ---- idővonal ----
+const { timelineCells, firstTimelineAlert } = api;
+const hour = (ido, o) => Object.assign({ ido, kod: 1, homerseklet_c: 15, csapadek_mm: 0, szellokes_kmh: 10, uv: 0, nappal: 1 }, o || {});
+let m = 0;
+const u = (name, fn) => { fn(); m++; console.log("ok  " + name); };
+u("idővonal: nyugodt óra minden sora üres", () => {
+  const c = timelineCells(hour("2026-07-10T10:00"), PROFILES.altalanos);
+  eq(Object.keys(c).map((k) => c[k][0]), [0, 0, 0, 0, 0]);
+});
+u("idővonal: eső szintjei (halvány, figyelmeztetés, riasztás)", () => {
+  const lv = (mm, p) => timelineCells(hour("2026-07-10T10:00", { csapadek_mm: mm }), p || PROFILES.altalanos).eso[0];
+  assert.strictEqual(lv(0.05), 0); assert.strictEqual(lv(1), 1); assert.strictEqual(lv(4), 2); assert.strictEqual(lv(10), 3);
+  assert.strictEqual(lv(1, PROFILES.kerekpar), 2);
+});
+u("idővonal: zivatar, jégeső, hideg, hőség, UV", () => {
+  const c = (o, p) => timelineCells(hour("2026-07-10T10:00", o), p || PROFILES.altalanos);
+  assert.strictEqual(c({ kod: 95 }).zivatar[0], 2); assert.strictEqual(c({ kod: 99 }).zivatar[0], 3);
+  assert.strictEqual(c({ homerseklet_c: -3 }).hom[0], -1); assert.strictEqual(c({ homerseklet_c: 31 }).hom[0], 2); assert.strictEqual(c({ homerseklet_c: 35 }).hom[0], 3);
+  assert.strictEqual(c({ uv: 6.5 }).uv[0], 2); assert.strictEqual(c({ uv: 8 }).uv[0], 3); assert.strictEqual(c({ uv: 4 }).uv[0], 1);
+});
+u("idővonal: az első figyelmeztetés megkeresése", () => {
+  const hs = [hour("2026-07-10T10:00"), hour("2026-07-10T11:00"), hour("2026-07-10T12:00", { szellokes_kmh: 55 }), hour("2026-07-10T13:00", { kod: 96 })];
+  const f = firstTimelineAlert(hs, PROFILES.altalanos);
+  assert.strictEqual(f.i, 2); assert.strictEqual(f.sor, "széllökés");
+  assert.strictEqual(firstTimelineAlert(hs.slice(0, 2), PROFILES.altalanos), null);
+});
+console.log(m + " idővonal-teszt lefutott.");
+
+// ---- az óránkénti (72 órás) adat a riasztássávban ----
+let q = 0;
+const v = (name, fn) => { fn(); q++; console.log("ok  " + name); };
+v("a holnapi széllökés (óránkénti adat) riasztássá válik, és nem csak az idővonalon látszik", () => {
+  const tl = [hour("2026-07-10T10:00"), hour("2026-07-11T11:00", { szellokes_kmh: 45 })];
+  const al = computeAlerts({ most: {}, napok: [], orak: [], idovonal: tl }, PROFILES.altalanos);
+  assert.strictEqual(al.length, 1); assert.strictEqual(al[0][1], "Széllökés"); assert.strictEqual(al[0][0], "warn");
+});
+v("nincs dupla riasztás: az óránkénti szélriasztás mellett a napi nem ismétlődik", () => {
+  const tl = [hour("2026-07-10T10:00"), hour("2026-07-10T14:00", { szellokes_kmh: 70 })];
+  const al = computeAlerts({ most: {}, orak: [], idovonal: tl, napok: days([{ szellokes_max_kmh: 70 }]) }, PROFILES.altalanos);
+  assert.strictEqual(kinds(al).filter((k) => k === "Viharos szél").length, 0);
+  assert.strictEqual(al.filter((a) => a[1] === "Széllökés")[0][0], "crit");
+});
+console.log(q + " összehangolási teszt lefutott.");

@@ -224,7 +224,8 @@
   .block-head .hint { font-size: 12.5px; color: var(--muted); }
   .chart-card { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 4px; box-shadow: var(--shadow); padding: 14px 16px; overflow-x: auto; }
   .chart-card svg { display: block; min-width: 520px; width: 100%; height: auto; }
-  .chart-card svg .hitrow, .chart-card svg .hith, .chart-card svg .hitr { cursor: pointer; }
+  .chart-card svg .hitrow, .chart-card svg .hith, .chart-card svg .hitr, .chart-card svg .hitt { cursor: pointer; }
+  .timeline-block { margin-top: 4px; }
   .toggle { font-size: 12.5px; padding: 5px 10px; }
 
   table.data { border-collapse: collapse; width: 100%; font-size: 13px; min-width: 520px; }
@@ -365,7 +366,15 @@
   <div id="notice"></div>
   <div class="alerts" id="alerts"></div>
 
-  <div class="grid-now" id="now-grid">
+  <section class="block timeline-block">
+    <div class="block-head">
+      <h2>Idővonal — mikor mi várható</h2>
+      <span class="hint" id="tl-note"></span>
+    </div>
+    <div class="chart-card"><svg id="tl-chart" role="img" aria-label="Óránkénti idővonal: eső, zivatar, szél, hőmérséklet és UV a riasztási küszöbök szerint színezve"></svg></div>
+  </section>
+
+  <div class="grid-now" id="now-grid" style="margin-top:18px">
     <div class="panel">
       <h3>Aktuális mérés</h3>
       <div class="temp-now"><span class="val num" id="t-now">––</span><span class="unit">°C</span><span class="wx-slot" id="wx-ico"></span></div>
@@ -454,7 +463,7 @@
 
   var GEO_URL = "https://geocoding-api.open-meteo.com/v1/search";
   var FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
-  var PAST_DAYS = 14, FORECAST_DAYS = 7, HOURS = 12, POLL_MS = 900000;
+  var PAST_DAYS = 14, FORECAST_DAYS = 7, HOURS = 12, TL_HOURS = 72, POLL_MS = 900000;
   var HU_DAY = ["vas", "hét", "ked", "sze", "csü", "pén", "szo"];
   var BF = ["szélcsend","alig érezhető","gyenge szellő","gyenge szél","mérsékelt szél","élénk szél","erős szél","viharos szél","viharos erejű szél","vihar","erős vihar","hevesvihar","orkán"];
   var COMPASS = ["É","ÉK","K","DK","D","DNy","Ny","ÉNy"];
@@ -602,7 +611,7 @@
   // egér: lebegtetés; érintés: koppintás mutatja, másik koppintás vagy 5 mp után eltűnik
   document.addEventListener("pointerdown", function (e) {
     lastPtr = e.pointerType || "mouse";
-    if (lastPtr !== "mouse" && !(e.target.closest && e.target.closest(".hitrow, .hith, .hitr"))) hideTip();
+    if (lastPtr !== "mouse" && !(e.target.closest && e.target.closest(".hitrow, .hith, .hitr, .hitt"))) hideTip();
   }, true);
   function bindTip(el, html) {
     el.addEventListener("mouseenter", function () { if (lastPtr === "mouse") showTip(html); });
@@ -716,7 +725,7 @@
     return fetchJson(FORECAST_URL + "?" + qs({
       latitude: lat, longitude: lon,
       current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
-      hourly: "wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,precipitation_probability,weather_code",
+      hourly: "wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,precipitation_probability,weather_code,temperature_2m,uv_index,is_day",
       daily: "weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max",
       timezone: "auto", past_days: PAST_DAYS, forecast_days: FORECAST_DAYS, wind_speed_unit: "kmh"
     }));
@@ -810,7 +819,7 @@
     return n;
   }
 
-  function buildHours(om) {
+  function hourStart(om) {
     var times = om.hourly.time, nowIso = om.current && om.current.time;
     var start = times.indexOf(nowIso);
     if (start < 0) {
@@ -818,6 +827,28 @@
       start = times.length;
       for (var i = 0; i < times.length; i++) { if (new Date(times[i]).getTime() >= nowMs) { start = i; break; } }
     }
+    return start;
+  }
+
+  // 72 órás idővonal: óránként az összes riasztáshoz szükséges mező
+  function buildTimeline(om) {
+    var H = om.hourly, start = hourStart(om), out = [];
+    for (var j = start; j < Math.min(start + TL_HOURS, H.time.length); j++) {
+      out.push({
+        ido: H.time[j], kod: H.weather_code ? H.weather_code[j] : null,
+        homerseklet_c: H.temperature_2m ? H.temperature_2m[j] : null,
+        csapadek_mm: H.precipitation ? H.precipitation[j] : null,
+        esely_pct: H.precipitation_probability ? H.precipitation_probability[j] : null,
+        szel_kmh: H.wind_speed_10m ? H.wind_speed_10m[j] : null, szellokes_kmh: H.wind_gusts_10m ? H.wind_gusts_10m[j] : null,
+        uv: H.uv_index ? H.uv_index[j] : null, nappal: H.is_day ? H.is_day[j] : 1
+      });
+    }
+    return out;
+  }
+
+  function buildHours(om) {
+    var times = om.hourly.time;
+    var start = hourStart(om);
     var out = [];
     for (var j = start; j < Math.min(start + HOURS, times.length); j++) {
       out.push({
@@ -850,7 +881,7 @@
     var days = buildDays(om, idx);
     var dry = drySpell(om, idx);
     return {
-      hely: place, most: now, napok: days, orak: buildHours(om),
+      hely: place, most: now, napok: days, orak: buildHours(om), idovonal: buildTimeline(om),
       tuzveszely: fireDanger(now, days.length ? days[0].max_c : null, dry),
       csapadekmentes_napok: dry
     };
@@ -1073,6 +1104,94 @@
     $("air-note").textContent = "tájékoztató modelladat · a pollen határai fajonként eltérnek";
   }
 
+  function renderTimeline(hours) {
+    var svg = $("tl-chart");
+    if (!hours || !hours.length) { svg.innerHTML = ""; $("tl-note").textContent = ""; return; }
+    var compact = isCompact(), th = TH;
+    var n = Math.min(hours.length, compact ? 48 : 72);
+    hours = hours.slice(0, n);
+    var W = compact ? 360 : 760, padL = compact ? 50 : 66, padR = 6, padT = 50, rowH = compact ? 20 : 22, gap = 3;
+    var cw = (W - padL - padR) / n, H = padT + TL_ROWS.length * (rowH + gap) + 16;
+    var plotBottom = padT + TL_ROWS.length * (rowH + gap) - gap;
+    var iconStep = compact ? 6 : 3, labelStep = compact ? 6 : 6;
+    var tint = { eso: "var(--cold)", zivatar: "var(--warn)", szel: "var(--accent)", hom: "var(--hot)", uv: "var(--accent)" };
+    var s = [], cells = hours.map(function (h) { return timelineCells(h, th); });
+
+    // éjszaka: halvány háttérsáv
+    var runStart = -1;
+    hours.forEach(function (h, i) {
+      var night = h.nappal === 0;
+      if (night && runStart < 0) runStart = i;
+      if ((!night || i === n - 1) && runStart >= 0) {
+        var end = night ? n : i;
+        s.push('<rect x="' + (padL + runStart * cw).toFixed(1) + '" y="' + (padT - 4) + '" width="' + ((end - runStart) * cw).toFixed(1) + '" height="' + (plotBottom - padT + 8) + '" fill="var(--ink)" opacity="0.07"/>');
+        runStart = -1;
+      }
+    });
+    // sorok: sín + cellák + felirat
+    TL_ROWS.forEach(function (row, r) {
+      var y = padT + r * (rowH + gap);
+      s.push('<rect x="' + padL + '" y="' + y + '" width="' + (W - padL - padR) + '" height="' + rowH + '" rx="2" fill="var(--surface-2)"/>');
+      s.push('<text x="' + (padL - 8) + '" y="' + (y + rowH / 2) + '" text-anchor="end" dominant-baseline="central" fill="var(--ink-2)" font-size="' + (compact ? 10.5 : 11.5) + '" font-family="IBM Plex Sans, sans-serif">' + esc(row[1]) + "</text>");
+      hours.forEach(function (h, i) {
+        var v = cells[i][row[0]], lv = v[0];
+        if (!lv) return;
+        var fill = lv === 3 ? "var(--crit)" : lv === 2 ? "var(--warn)" :
+          "color-mix(in srgb, " + (lv < 0 ? "var(--cold)" : tint[row[0]]) + " " + Math.round(22 + v[1] * 40) + "%, var(--surface))";
+        s.push('<rect x="' + (padL + i * cw + 0.4).toFixed(1) + '" y="' + y + '" width="' + Math.max(1, cw - 0.8).toFixed(1) + '" height="' + rowH + '" rx="1.5" fill="' + fill + '"/>');
+      });
+    });
+    // idő-tengely: napváltás, óracímkék, ikonok
+    hours.forEach(function (h, i) {
+      var hr = +h.ido.slice(11, 13), cx = padL + i * cw + cw / 2;
+      if (hr === 0 && i > 0) {
+        s.push('<line x1="' + (padL + i * cw).toFixed(1) + '" y1="2" x2="' + (padL + i * cw).toFixed(1) + '" y2="' + (plotBottom + 6) + '" stroke="var(--line)" stroke-width="1"/>');
+      }
+      if (hr === 0 || i === 0) {
+        var dt = new Date(h.ido.slice(0, 10) + "T12:00:00");
+        s.push('<text x="' + ((hr === 0 ? padL + i * cw : padL) + 3).toFixed(1) + '" y="11" fill="var(--ink-2)" font-size="10.5" font-weight="600" font-family="IBM Plex Sans, sans-serif">' + esc(dayName(h.ido.slice(0, 10)) === "ma" ? "ma" : HU_DAY[dt.getDay()] + " " + (dt.getMonth() + 1) + "." + dt.getDate() + ".") + "</text>");
+      }
+      if (hr % labelStep === 0) {
+        s.push('<text x="' + cx.toFixed(1) + '" y="26" text-anchor="middle" fill="var(--muted)" font-size="10" font-family="IBM Plex Mono, monospace">' + String(hr).padStart(2, "0") + "</text>");
+      }
+      if (hr % iconStep === 0) s.push(wxG(h.kod, cx - 8, 30, 16));
+    });
+    s.push('<text x="' + (W - padR) + '" y="' + (H - 3) + '" text-anchor="end" fill="var(--muted)" font-size="9.5" font-family="IBM Plex Sans, sans-serif">halvány: jelen van · sárga: figyelmeztetés · piros: riasztás · sötét sáv: éjszaka</text>');
+    s.push('<line class="cursor" x1="0" y1="' + (padT - 6) + '" x2="0" y2="' + (plotBottom + 4) + '" stroke="var(--ink)" stroke-width="1" visibility="hidden"/>');
+    s.push('<rect class="hitt" x="' + padL + '" y="0" width="' + (W - padL - padR) + '" height="' + H + '" fill="transparent"/>');
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.innerHTML = s.join("");
+
+    var rect = svg.querySelector(".hitt"), cur = svg.querySelector(".cursor");
+    function idxFrom(e) {
+      var bb = svg.getBoundingClientRect(), vx = (e.clientX - bb.left) / bb.width * W;
+      return Math.max(0, Math.min(n - 1, Math.floor((vx - padL) / cw)));
+    }
+    function hideCursor() { cur.setAttribute("visibility", "hidden"); }
+    function show(e, touch) {
+      var i = idxFrom(e), h = hours[i], x = padL + i * cw + cw / 2;
+      cur.setAttribute("x1", x.toFixed(1)); cur.setAttribute("x2", x.toFixed(1)); cur.setAttribute("visibility", "visible");
+      showTip("<b>" + esc(dayName(h.ido.slice(0, 10)) + " " + hhmm(h.ido)) + "</b>" + (h.kod != null ? " · " + esc(wxText(h.kod)) : "") +
+        "<br>" + num(h.homerseklet_c, 1) + " °C · eső " + num(h.csapadek_mm, 1) + " mm" + (h.esely_pct != null ? " (" + Math.round(h.esely_pct) + " %)" : "") +
+        "<br>lökés " + num(h.szellokes_kmh) + " km/h (" + (beaufort(h.szellokes_kmh) != null ? beaufort(h.szellokes_kmh) + " Bf" : "–") + ")" +
+        (h.nappal === 0 ? "" : " · UV " + num(h.uv, 1)));
+      placeTip(e, touch);
+    }
+    rect.addEventListener("mousemove", function (e) { if (lastPtr === "mouse") show(e, false); });
+    rect.addEventListener("mouseleave", function () { if (lastPtr === "mouse") { hideTip(); hideCursor(); } });
+    rect.addEventListener("click", function (e) {
+      if (lastPtr === "mouse") return;
+      show(e, true);
+      if (tipTimer) clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () { hideTip(); hideCursor(); }, 5000);
+    });
+
+    var f = firstTimelineAlert(hours, th);
+    $("tl-note").textContent = n + " óra · " + th.nev + " profil · " + (f
+      ? "első jelzés: " + f.sor + ", " + dayName(hours[f.i].ido.slice(0, 10)) + " " + hhmm(hours[f.i].ido) + (f.szint === 3 ? " (riasztás)" : "")
+      : "nincs figyelmeztetés");
+  }
+
   function rainNote(hours) {
     if (!hours.length) return "";
     var tot = 0, first = -1;
@@ -1161,20 +1280,57 @@
   }
   var NNK_TXT = { 1: "figyelmeztető jelzés", 2: "riasztás", 3: "hőségriadó" };
 
+  // Idővonal-cellák: soronként [szint, intenzitás]. Szint: 0 nincs, 1 jelen van (halvány), 2 figyelmeztetés,
+  // 3 riasztás, −1 hideg (halvány). Az intenzitás (0–1) csak a halvány szint árnyalatát adja.
+  var TL_ROWS = [["eso", "Eső", "eső"], ["zivatar", "Zivatar", "zivatar"], ["szel", "Szél", "széllökés"], ["hom", "Hőmérs.", "hőség"], ["uv", "UV", "UV"]];
+  function timelineCells(h, th) {
+    var mm = h.csapadek_mm || 0, gbf = beaufort(h.szellokes_kmh), tc = h.homerseklet_c, uv = h.uv, r = {};
+    r.eso = mm >= th.rainHourCrit ? [3, 1] : mm >= th.rainHourWarn ? [2, 1] : mm >= 0.1 ? [1, clamp01(mm / th.rainHourWarn)] : [0, 0];
+    r.zivatar = h.kod >= 96 ? [3, 1] : h.kod >= 95 ? [2, 1] : [0, 0];
+    r.szel = gbf == null ? [0, 0] : gbf >= th.gustNowCrit ? [3, 1] : gbf >= th.gustNowWarn ? [2, 1] :
+      gbf >= 4 ? [1, clamp01((gbf - 3) / (th.gustNowWarn - 3))] : [0, 0];
+    r.hom = tc == null ? [0, 0] : tc >= th.heatCrit ? [3, 1] : tc >= th.heatWarn ? [2, 1] :
+      tc >= 22 ? [1, clamp01((tc - 20) / (th.heatWarn - 20))] : tc <= 0 ? [-1, clamp01(0.3 - tc / 10)] : [0, 0];
+    r.uv = uv == null ? [0, 0] : uv >= th.uvCrit ? [3, 1] : uv >= th.uvWarn ? [2, 1] : uv >= 3 ? [1, clamp01((uv - 2) / (th.uvWarn - 2))] : [0, 0];
+    return r;
+  }
+  // az első óra, ahol bármelyik sor figyelmeztet vagy riaszt: { i, sor, szint } vagy null
+  function firstTimelineAlert(hours, th) {
+    for (var i = 0; i < hours.length; i++) {
+      var c = timelineCells(hours[i], th), best = null;
+      TL_ROWS.forEach(function (row) { var v = c[row[0]]; if (v[0] >= 2 && (!best || v[0] > best.szint)) best = { i: i, sor: row[2], szint: v[0] }; });
+      if (best) return best;
+    }
+    return null;
+  }
+
   // tiszta függvény: a küszöbök (th) alapján a riasztások listája, súlyosság szerint rendezve (üres, ha nincs)
   function computeAlerts(d, th) {
     th = th || TH;
-    var out = [], now = d.most || {}, days = d.napok || [], hours = d.orak || [];
-    var thunder = null, heavy = null;
+    var out = [], now = d.most || {}, days = d.napok || [];
+    // óránkénti adat: az idővonal (72 óra), tartaléknak a 12 órás sor; ezen túl a napi összesítők dolgoznak
+    var hours = (d.idovonal && d.idovonal.length) ? d.idovonal : (d.orak || []);
+    var hoursDays = hours.length ? Math.ceil(hours.length / 24) : 0;
+    function whenHour(ido) {
+      var dn = dayName(String(ido).slice(0, 10));
+      return (dn === "ma" ? "" : dn + " ") + hhmm(ido) + " körül";
+    }
+    var thunder = null, heavy = null, gustWarn = null, gustPeak = null;
     hours.forEach(function (h) {
       if (h.kod >= 95 && (!thunder || h.kod > thunder.kod)) thunder = h;
       if ((h.csapadek_mm || 0) >= th.rainHourWarn && (!heavy || h.csapadek_mm > heavy.csapadek_mm)) heavy = h;
+      var gb = beaufort(h.szellokes_kmh);
+      if (gb != null && gb >= th.gustNowWarn) { if (!gustWarn) gustWarn = h; if (!gustPeak || h.szellokes_kmh > gustPeak.szellokes_kmh) gustPeak = h; }
     });
-    if (thunder) out.push([thunder.kod >= 96 ? "crit" : "warn", "Zivatar", wxText(thunder.kod), hhmm(thunder.ido) + " körül"]);
-    if (heavy) out.push([heavy.csapadek_mm >= th.rainHourCrit ? "crit" : "warn", "Heves eső", "óránként " + num(heavy.csapadek_mm, 1) + " mm", hhmm(heavy.ido) + " körül"]);
+    if (thunder) out.push([thunder.kod >= 96 ? "crit" : "warn", "Zivatar", wxText(thunder.kod), whenHour(thunder.ido)]);
+    if (heavy) out.push([heavy.csapadek_mm >= th.rainHourCrit ? "crit" : "warn", "Heves eső", "óránként " + num(heavy.csapadek_mm, 1) + " mm", whenHour(heavy.ido)]);
     if (now.szellokes_beaufort >= th.gustNowWarn) {
       out.push([now.szellokes_beaufort >= th.gustNowCrit ? "crit" : "warn", "Széllökés",
         num(now.szellokes_kmh) + " km/h — " + now.szellokes_beaufort + " Beaufort, " + (now.szel_irany || "") + " irányból", "most"]);
+    } else if (gustWarn) {
+      var pbf = beaufort(gustPeak.szellokes_kmh);
+      out.push([pbf >= th.gustNowCrit ? "crit" : "warn", "Széllökés",
+        "legfeljebb " + num(gustPeak.szellokes_kmh) + " km/h — " + pbf + " Beaufort", whenHour(gustWarn.ido)]);
     }
     var fire = d.tuzveszely;
     if (fire && fire.fokozat >= 3) {
@@ -1192,9 +1348,9 @@
         (nnk.hossz > 1 ? ", " + nnk.hossz + " napon át" : ""), dayName(nnk.nap.datum)]);
     }
     days.slice(0, 5).forEach(function (day, di) {
-      if (di > 0 && day.kod >= 95) out.push([day.kod >= 96 ? "crit" : "warn", "Zivatar", wxText(day.kod), dayName(day.datum)]);
+      if (di >= Math.max(1, hoursDays) && day.kod >= 95) out.push([day.kod >= 96 ? "crit" : "warn", "Zivatar", wxText(day.kod), dayName(day.datum)]);
       if (day.csapadek_mm >= th.rainDayWarn) out.push([day.csapadek_mm >= th.rainDayCrit ? "crit" : "warn", "Csapadék", num(day.csapadek_mm, 1) + " mm várható", dayName(day.datum)]);
-      if (day.szellokes_max_kmh >= th.gustDayWarn) out.push([day.szellokes_max_kmh >= th.gustDayCrit ? "crit" : "warn", "Viharos szél", "lökésmaximum " + num(day.szellokes_max_kmh) + " km/h", dayName(day.datum)]);
+      if (di >= hoursDays && day.szellokes_max_kmh >= th.gustDayWarn) out.push([day.szellokes_max_kmh >= th.gustDayCrit ? "crit" : "warn", "Viharos szél", "lökésmaximum " + num(day.szellokes_max_kmh) + " km/h", dayName(day.datum)]);
       // ha az országos hőségriasztás már jelzi a hőséget, a napi maximum csak a súlyos esetben ad külön sort
       if (day.max_c >= th.heatWarn && (day.max_c >= th.heatCrit || !nnk)) out.push([day.max_c >= th.heatCrit ? "crit" : "warn", "Hőség", "napi maximum " + num(day.max_c, 1) + " °C", dayName(day.datum)]);
       if (day.max_c <= 0) out.push([day.max_c <= -5 ? "crit" : "warn", "Fagy", "a maximum is " + num(day.max_c, 1) + " °C", dayName(day.datum)]);
@@ -1316,6 +1472,7 @@
     $("wx-ico").innerHTML = wxIcon(now.kod);
     $("wx-txt").textContent = wxText(now.kod);
     renderAir(d.levego);
+    renderTimeline(d.idovonal || []);
     renderDays(d.napok || []);
     renderTable(d.napok || []);
     renderRain(d.orak || []);
@@ -1426,7 +1583,7 @@
     if (!mq) return;
     var again = function () {
       if (!lastData) return;
-      renderDays(lastData.napok || []); renderRain(lastData.orak || []); renderHours(lastData.orak || []);
+      renderTimeline(lastData.idovonal || []); renderDays(lastData.napok || []); renderRain(lastData.orak || []); renderHours(lastData.orak || []);
     };
     if (mq.addEventListener) mq.addEventListener("change", again); else if (mq.addListener) mq.addListener(again);
   })();
@@ -1441,12 +1598,12 @@
     profileKey = this.value; TH = PROFILES[profileKey];
     try { localStorage.setItem("ugyelet.profil", profileKey); } catch (e) {}
     renderRules(); renderOverview();
-    if (lastData) renderAlerts(lastData);
+    if (lastData) { renderAlerts(lastData); renderTimeline(lastData.idovonal || []); }
   });
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
   }
-  if (window.__UGYELET_TEST__) window.__UGYELET_TEST__({ computeAlerts: computeAlerts, nnkHeat: nnkHeat, PROFILES: PROFILES, aqiLevel: aqiLevel, buildAir: buildAir });
+  if (window.__UGYELET_TEST__) window.__UGYELET_TEST__({ computeAlerts: computeAlerts, nnkHeat: nnkHeat, timelineCells: timelineCells, firstTimelineAlert: firstTimelineAlert, PROFILES: PROFILES, aqiLevel: aqiLevel, buildAir: buildAir });
 
   renderProfileSelect();
   renderRules();

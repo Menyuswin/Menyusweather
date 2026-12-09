@@ -17,6 +17,9 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
   csapadékmentes napok).
 - **7 napos hőmérséklet-sávok** közös skálán, mellette csapadék, lökésmaximum, UV;
   hover-tooltip és táblázatos nézet.
+- **72 órás idővonal**: soronként eső, zivatar, szél, hőmérséklet és UV, óránként a kiválasztott
+  profil küszöbei szerint színezve (halvány: jelen van, sárga: figyelmeztetés, piros: riasztás),
+  éjszakai sávval és napváltással; egérrel vagy ujjal végigpásztázható. Mobilon 48 óra látszik.
 - **Óránkénti csapadék és időjárás**: oszlop a csapadék, alatta ikon és az eső esélye;
   zivatarnál és heves esőnél riaszt. Időjárási ikon az aktuális mérésnél és a napi sorokban.
 - **Levegő és pollen**: európai levegőminőségi index (EAQI), PM2,5, PM10 és fajonkénti
