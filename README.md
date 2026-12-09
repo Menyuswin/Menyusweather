@@ -17,21 +17,45 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
   csapadékmentes napok).
 - **7 napos hőmérséklet-sávok** közös skálán, mellette csapadék, lökésmaximum, UV;
   hover-tooltip és táblázatos nézet.
+- **Óránkénti csapadék és időjárás**: oszlop a csapadék, alatta ikon és az eső esélye;
+  zivatarnál és heves esőnél riaszt. Időjárási ikon az aktuális mérésnél és a napi sorokban.
+- **Levegő és pollen**: európai levegőminőségi index (EAQI), PM2,5, PM10 és fajonkénti
+  pollen (köztük a parlagfű) az Open-Meteo levegőminőségi API-jából.
+- **Áttekintés**: a figyelt helyek egy sorban, a legsúlyosabb riasztással.
+- **„Itt vagyok”**: böngészős helymeghatározás (HTTPS vagy localhost kell hozzá).
+- **Offline tartalék és telepítés**: az utolsó sikeres adatot helyenként a böngésző
+  őrzi, és hiba esetén ezt mutatja „régi adat” jelzéssel; a lap telepíthető
+  alkalmazásként (PWA).
 - **12 órás szélcsík**: oszlop a lökés, belső sáv a tartós szél, alatta a szélirány.
 - **Helykeresés és figyelt helyek**: névre keres, a többértelmű találatoknál
   (pl. Budapest/Georgia) felkínálja az alternatívákat; a mentett helyek a
   böngésző `localStorage`-ában maradnak.
 
-## Riasztási küszöbök
+## Riasztási profilok és küszöbök
+
+A fejlécben választható **profil** (Általános, Kert, Kerékpár) mást-mást tekint
+figyelmeztetésnek és riasztásnak; a választás a böngészőben megmarad. A pontos
+küszöbök mindig a lap alján, „Mikor szól a figyelő” alatt olvashatók, az aktuális
+profilra kiírva. Az Általános profil értékei:
 
 | Jelenség | Figyelmeztetés | Riasztás |
 |---|---|---|
-| Széllökés | 6 Beaufort | 8 Beaufort |
+| Széllökés (most) | 6 Beaufort | 8 Beaufort |
 | Napi csapadék | 8 mm | 15 mm |
+| Óránkénti csapadék | 4 mm | 10 mm |
+| Zivatar | zivatar | jégeső |
 | Napi maximum | 30 °C | 34 °C |
 | Fagy (napi maximum) | 0 °C | −5 °C |
 | UV-index | 6 | 8 |
 | Tűzveszély | 3/5 | 4/5 |
+| Levegőminőség (EAQI) | 60 | 80 |
+
+**Hőségriasztás** az országos (NNGYK) rendszer szerint, a napi középhőmérséklet
+alapján: 1. fokozat legalább 1 nap ≥ 25 °C, 2. fokozat legalább 3 egymást követő
+nap ≥ 25 °C, 3. fokozat (hőségriadó) legalább 3 egymást követő nap ≥ 27 °C. A
+hivatalos középérték négy mérés átlaga, itt az Open-Meteo 24 órás napi közepe
+szerepel, ezért közelítés. Ha ez már jelzi a hőséget, a napi maximum csak a
+súlyos (riasztási) szinten ad külön sort.
 
 ## Hogyan fut
 
@@ -64,8 +88,13 @@ Ugyanígy működik GitHub Pages-ről vagy bármilyen statikus tárhelyről — 
 
 ## Fájlok
 
-    index.html    a teljes alkalmazás — stílus, jelölés és logika egy fájlban
-    README.md     ez a leírás
+    index.html             a teljes alkalmazás — stílus, jelölés és logika egy fájlban
+    manifest.webmanifest   telepíthetőség (PWA)
+    sw.js                  service worker: csak a saját fájlokat tárolja, offline tartalék
+    icon.svg, icon-*.png   alkalmazásikon
+    tests/riasztas.test.js a riasztási logika tesztjei: node tests/riasztas.test.js
+    README.md              ez a leírás
 
 Nincs build-lépés és nincs függősége: az egyetlen külső erőforrás a Google Fonts
-(IBM Plex Sans / Sans Condensed / Mono) és az Open-Meteo API.
+(IBM Plex Sans / Sans Condensed / Mono) és az Open-Meteo API-k (előrejelzés,
+geokódolás, levegőminőség).

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Időjárás-ügyelet</title>
+<meta name="theme-color" content="#0F6F80">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -269,6 +273,21 @@
   .ov-card[data-sev="warn"] .ov-alert { color: var(--warn); }
   .ov-card[data-sev="crit"] .ov-alert { color: var(--crit); }
 
+  label.profile { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  select#profile { font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 8px 8px; }
+  .air-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 18px; overflow: visible; }
+  .air-card .k { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  .air-card .v { font-size: 20px; }
+  .air-card .sub { font-size: 12.5px; color: var(--ink-2); }
+  .air-card .bar { height: 6px; border-radius: 3px; background: var(--surface-2); margin-top: 6px; overflow: hidden; }
+  .air-card .bar i { display: block; height: 100%; background: var(--calm); }
+  .air-card [data-sev="warn"] .bar i { background: var(--warn); }
+  .air-card [data-sev="crit"] .bar i { background: var(--crit); }
+  .air-pollen { grid-column: 1 / -1; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+  .air-pollen ul { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13.5px; }
+  .air-pollen li b { font-weight: 600; }
+  @media (max-width: 600px) { label.profile { flex: 1 1 100%; } select#profile { flex: 1; } }
+
   /* ---------- touch and small screens ---------- */
   @media (pointer: coarse) {
     button, .chip .go { min-height: 40px; }
@@ -327,6 +346,9 @@
       <button class="primary" type="submit">Lekérdezés</button>
     </form>
     <button type="button" class="geo" id="geo">Itt vagyok</button>
+    <label class="profile"><span>Profil</span>
+      <select id="profile" aria-label="Riasztási profil"></select>
+    </label>
     <div class="watchlist" id="watchlist"><span class="label">Figyelt helyek</span></div>
   </div>
 
@@ -382,6 +404,14 @@
     </div>
   </div>
 
+  <section class="block" id="air-block" hidden>
+    <div class="block-head">
+      <h2>Levegő és pollen</h2>
+      <span class="hint" id="air-note"></span>
+    </div>
+    <div class="chart-card air-card" id="air-card"></div>
+  </section>
+
   <section class="block">
     <div class="block-head">
       <h2>Hét nap — hőmérséklet-sávok</h2>
@@ -411,15 +441,8 @@
   </section>
 
   <footer class="foot">
-    <h3>Mikor szól a figyelő</h3>
-    <ul>
-      <li><b>Szél:</b> 6-os Beaufort széllökéstől figyelmeztet, 8-astól riaszt.</li>
-      <li><b>Eső:</b> napi 8 mm felett figyelmeztet, 15 mm felett riaszt.</li>
-      <li><b>Hőség / hideg:</b> 30 °C, illetve fagypont alatti maximum a küszöb; 34 °C-tól riasztás.</li>
-      <li><b>Zivatar, heves eső:</b> zivatarnál figyelmeztet, jégesőnél riaszt; óránként 4 mm felett figyelmeztet, 10 mm felett riaszt.</li>
-      <li><b>UV:</b> 6-os indextől figyelmeztet, 8-tól riaszt.</li>
-      <li><b>Tűzveszély:</b> saját, egyszerűsített 1–5-ös index, 3-tól figyelmeztet, 4-től riaszt.</li>
-    </ul>
+    <h3>Mikor szól a figyelő — <span id="rules-profile"></span> profil</h3>
+    <ul id="rules"></ul>
     <p>Az adat forrása az <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a> nyilvános, kulcs nélküli API-ja; a lap közvetlenül a te böngésződből hívja, szerver és fiók nélkül. A tűzveszélyességi index ennek az oldalnak a saját, egyszerűsített számítása (hőmérséklet, szél, páratartalom, csapadékmentes napok) — tájékoztató érték, nem hatósági fokozat.</p>
   </footer>
 </div>
@@ -436,7 +459,21 @@
   var BF = ["szélcsend","alig érezhető","gyenge szellő","gyenge szél","mérsékelt szél","élénk szél","erős szél","viharos szél","viharos erejű szél","vihar","erős vihar","hevesvihar","orkán"];
   var COMPASS = ["É","ÉK","K","DK","D","DNy","Ny","ÉNy"];
   var FIRE_LABEL = ["", "alacsony", "mérsékelt", "közepes", "magas", "rendkívüli"];
-  var current = null, lastData = null, pollTimer = null, reqSeq = 0;
+  var AIR_URL = "https://air-quality-api.open-meteo.com/v1/air-quality";
+  var PROFILES = {
+    altalanos: { nev: "Általános", gustNowWarn: 6, gustNowCrit: 8, gustDayWarn: 62, gustDayCrit: 75, rainDayWarn: 8, rainDayCrit: 15,
+      rainHourWarn: 4, rainHourCrit: 10, heatWarn: 30, heatCrit: 34, uvWarn: 6, uvCrit: 8, frostMin: null },
+    kert: { nev: "Kert", gustNowWarn: 6, gustNowCrit: 8, gustDayWarn: 62, gustDayCrit: 75, rainDayWarn: 15, rainDayCrit: 30,
+      rainHourWarn: 6, rainHourCrit: 15, heatWarn: 32, heatCrit: 36, uvWarn: 8, uvCrit: 11, frostMin: 0 },
+    kerekpar: { nev: "Kerékpár", gustNowWarn: 5, gustNowCrit: 7, gustDayWarn: 50, gustDayCrit: 62, rainDayWarn: 3, rainDayCrit: 10,
+      rainHourWarn: 1, rainHourCrit: 4, heatWarn: 28, heatCrit: 33, uvWarn: 6, uvCrit: 8, frostMin: null }
+  };
+  function loadProfile() {
+    try { var k = localStorage.getItem("ugyelet.profil"); if (k && PROFILES[k]) return k; } catch (e) {}
+    return "altalanos";
+  }
+  var profileKey = loadProfile(), TH = PROFILES[profileKey];
+  var current = null, lastData = null, pollTimer = null, reqSeq = 0, shownLabel = null, lastStamp = null;
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------- watchlist (per-viewer convenience) ---------- */
@@ -491,15 +528,55 @@
     box.appendChild(add);
   }
 
+  /* ---------- offline cache: az utolsó sikeres adat helyenként ---------- */
+  var CACHE_KEY = "ugyelet.gyorsitotar";
+  function cacheAll() {
+    try { var v = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; }
+  }
+  function cacheGet(label) { var c = cacheAll()[label]; return c && c.d && c.ms ? c : null; }
+  function cachePut(label, d, ms) {
+    try {
+      var all = cacheAll();
+      all[label] = { d: d, ms: ms };
+      Object.keys(all).sort(function (a, b) { return all[b].ms - all[a].ms; }).slice(8).forEach(function (k) { delete all[k]; });
+      localStorage.setItem(CACHE_KEY, JSON.stringify(all));
+    } catch (e) {}
+  }
+
+  /* ---------- profile + rules text ---------- */
+  function renderRules() {
+    var t = TH;
+    $("rules-profile").textContent = t.nev;
+    var li = [
+      "<b>Szél:</b> " + t.gustNowWarn + " Beaufort széllökéstől figyelmeztet, " + t.gustNowCrit + "-tól riaszt; napi lökésmaximum " + t.gustDayWarn + " / " + t.gustDayCrit + " km/h felett.",
+      "<b>Eső:</b> napi " + t.rainDayWarn + " mm felett figyelmeztet, " + t.rainDayCrit + " mm felett riaszt; óránként " + t.rainHourWarn + " / " + t.rainHourCrit + " mm felett.",
+      "<b>Zivatar:</b> figyelmeztet, jégesőnél riaszt.",
+      "<b>Hőségriasztás:</b> az országos rendszer szerint a napi középhőmérséklet alapján: 1. fokozat ≥ 25 °C egy napig, 2. fokozat ≥ 25 °C három napig, 3. fokozat (hőségriadó) ≥ 27 °C három napig. Emellett a napi maximum " + t.heatWarn + " °C-tól figyelmeztet, " + t.heatCrit + " °C-tól riaszt.",
+      "<b>Fagy:</b> ha a napi maximum is fagypont alatt marad; −5 °C-tól riaszt." + (t.frostMin != null ? " Áprilistól októberig a " + t.frostMin + " °C alatti éjszaka is fagyveszélyt jelez." : ""),
+      "<b>UV:</b> " + t.uvWarn + "-os indextől figyelmeztet, " + t.uvCrit + "-tól riaszt.",
+      "<b>Levegőminőség:</b> 60-as EAQI-tól figyelmeztet, 80-tól riaszt.",
+      "<b>Tűzveszély:</b> saját, egyszerűsített 1–5-ös index, 3-tól figyelmeztet, 4-től riaszt."
+    ];
+    $("rules").innerHTML = li.map(function (x) { return "<li>" + x + "</li>"; }).join("");
+  }
+  function renderProfileSelect() {
+    var sel = $("profile");
+    sel.innerHTML = Object.keys(PROFILES).map(function (k) {
+      return '<option value="' + k + '"' + (k === profileKey ? " selected" : "") + ">" + esc(PROFILES[k].nev) + "</option>";
+    }).join("");
+  }
+
   /* ---------- status line ---------- */
   function setLive(state, txt) {
     $("live").setAttribute("data-state", state);
     $("live-txt").textContent = txt;
   }
   function setStamp(ms) {
-    var d = new Date(ms);
+    lastStamp = ms;
+    var d = new Date(ms), old = Date.now() - ms > 30 * 60000;
     $("stamp-time").innerHTML = "frissítve: <span class=\"num\">" +
-      String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + "</span>";
+      String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + "</span>" +
+      (old ? " <span style=\"color:var(--warn)\">(régi adat)</span>" : "");
   }
   function notice(sev, title, body, body2) {
     $("notice").innerHTML = "";
@@ -640,9 +717,37 @@
       latitude: lat, longitude: lon,
       current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
       hourly: "wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,precipitation_probability,weather_code",
-      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max",
       timezone: "auto", past_days: PAST_DAYS, forecast_days: FORECAST_DAYS, wind_speed_unit: "kmh"
     }));
+  }
+
+  function airFor(lat, lon) {
+    return fetchJson(AIR_URL + "?" + qs({
+      latitude: lat, longitude: lon, timezone: "auto",
+      current: "european_aqi,pm10,pm2_5,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen"
+    }));
+  }
+  var POLLEN = [["ragweed_pollen", "parlagfű"], ["grass_pollen", "fű"], ["mugwort_pollen", "üröm"], ["birch_pollen", "nyír"], ["alder_pollen", "éger"], ["olive_pollen", "olajfa"]];
+  // Európai levegőminőségi index (EAQI) sávjai
+  function aqiLevel(v) {
+    if (v < 20) return { txt: "jó", sev: "ok", i: 1 };
+    if (v < 40) return { txt: "elfogadható", sev: "ok", i: 2 };
+    if (v < 60) return { txt: "közepes", sev: "warn", i: 3 };
+    if (v < 80) return { txt: "rossz", sev: "warn", i: 4 };
+    if (v < 100) return { txt: "nagyon rossz", sev: "crit", i: 5 };
+    return { txt: "rendkívül rossz", sev: "crit", i: 6 };
+  }
+  // Pollen: az Open-Meteo nem ad fajonkénti határt, ezért egy durva, közös skála (szem/m³)
+  function pollenLevel(v) { return v < 10 ? "alacsony" : v < 50 ? "közepes" : v < 200 ? "magas" : "nagyon magas"; }
+  function buildAir(om) {
+    var c = om && om.current;
+    if (!c) return null;
+    var pollen = [];
+    POLLEN.forEach(function (p) { if (c[p[0]] != null && c[p[0]] > 0) pollen.push({ nev: p[1], ertek: c[p[0]] }); });
+    pollen.sort(function (a, b) { return b.ertek - a.ertek; });
+    var hasPollenData = POLLEN.some(function (p) { return c[p[0]] != null; });
+    return { aqi: c.european_aqi, pm10: c.pm10, pm25: c.pm2_5, pollen: pollen, pollen_adat: hasPollenData };
   }
 
   /* ---------- payload assembly (Open-Meteo -> app's internal shape) ---------- */
@@ -688,6 +793,7 @@
     for (var i = idx; i < Math.min(idx + FORECAST_DAYS, t.length); i++) {
       out.push({
         datum: t[i], min_c: om.daily.temperature_2m_min[i], max_c: om.daily.temperature_2m_max[i],
+        kozep_c: om.daily.temperature_2m_mean ? om.daily.temperature_2m_mean[i] : null,
         csapadek_mm: om.daily.precipitation_sum[i], szel_max_kmh: om.daily.wind_speed_10m_max[i],
         szellokes_max_kmh: om.daily.wind_gusts_10m_max[i], uv_max: om.daily.uv_index_max[i],
         kod: om.daily.weather_code ? om.daily.weather_code[i] : null
@@ -879,7 +985,7 @@
       var d = days[+r.getAttribute("data-i")];
       var dt = new Date(d.datum + "T12:00:00");
       bindTip(r, "<b>" + esc(HU_DAY[dt.getDay()] + " " + d.datum) + "</b>" + (d.kod != null ? " · " + esc(wxText(d.kod)) : "") + "<br>" +
-        num(d.min_c, 1) + " – " + num(d.max_c, 1) + " °C<br>" +
+        num(d.min_c, 1) + " – " + num(d.max_c, 1) + " °C" + (d.kozep_c != null ? " (közép " + num(d.kozep_c, 1) + ")" : "") + "<br>" +
         "csapadék " + num(d.csapadek_mm, 1) + " mm · szél " + num(d.szel_max_kmh) + " km/h<br>" +
         "lökés " + num(d.szellokes_max_kmh) + " km/h · UV " + num(d.uv_max, 1));
     });
@@ -940,6 +1046,31 @@
       bindTip(r, "<b>" + esc((h.ido || "").slice(11, 16)) + "</b><br>tartós " + num(h.szel_kmh) + " km/h (" + (h.szel_beaufort != null ? h.szel_beaufort + " Bf" : "–") + ")<br>" +
         "lökés " + num(h.szellokes_kmh) + " km/h (" + (h.szellokes_beaufort != null ? h.szellokes_beaufort + " Bf" : "–") + ")<br>" + esc(h.szel_irany || ""));
     });
+  }
+
+  function renderAir(air) {
+    var box = $("air-block"), card = $("air-card");
+    if (!air || (air.aqi == null && !air.pollen.length && !air.pollen_adat)) { box.hidden = true; return; }
+    box.hidden = false;
+    var h = "";
+    if (air.aqi != null) {
+      var L = aqiLevel(air.aqi);
+      h += '<div data-sev="' + L.sev + '"><div class="k">Levegőminőség (EAQI)</div><div class="v num">' + Math.round(air.aqi) + '</div><div class="sub">' + esc(L.txt) +
+        '</div><div class="bar"><i style="width:' + Math.min(100, Math.round(air.aqi)) + '%"></i></div></div>';
+    }
+    if (air.pm25 != null) h += '<div><div class="k">PM2,5</div><div class="v num">' + num(air.pm25, 1) + ' <span style="font-size:13px;color:var(--muted)">µg/m³</span></div></div>';
+    if (air.pm10 != null) h += '<div><div class="k">PM10</div><div class="v num">' + num(air.pm10, 1) + ' <span style="font-size:13px;color:var(--muted)">µg/m³</span></div></div>';
+    h += '<div class="air-pollen"><div class="k">Pollen</div>';
+    if (air.pollen.length) {
+      h += "<ul>" + air.pollen.map(function (p) {
+        return "<li><b>" + esc(p.nev) + "</b> " + num(p.ertek, p.ertek < 10 ? 1 : 0) + " szem/m³ · " + pollenLevel(p.ertek) + "</li>";
+      }).join("") + "</ul>";
+    } else {
+      h += '<div class="sub">' + (air.pollen_adat ? "Most nem mérhető pollen a levegőben." : "Ehhez a helyhez nincs pollenadat.") + "</div>";
+    }
+    h += "</div>";
+    card.innerHTML = h;
+    $("air-note").textContent = "tájékoztató modelladat · a pollen határai fajonként eltérnek";
   }
 
   function rainNote(hours) {
@@ -1006,17 +1137,43 @@
     return HU_DAY[dt.getDay()] + " " + (dt.getMonth() + 1) + "." + dt.getDate() + ".";
   }
   // tiszta függvény: a küszöbök alapján a riasztások listája, súlyosság szerint rendezve (üres, ha nincs)
-  function computeAlerts(d) {
+  // Országos hőségriasztás (NNGYK): a napi középhőmérséklet alapján. 1. fokozat: legalább 1 nap ≥ 25 °C;
+  // 2. fokozat: legalább 3 egymást követő nap ≥ 25 °C; 3. fokozat (hőségriadó): legalább 3 egymást követő nap ≥ 27 °C.
+  // Közelítés: itt az Open-Meteo 24 órás napi közepe szerepel, a hivatalos érték négy mérés átlaga.
+  function nnkHeat(days) {
+    function run(limit) {
+      var best = null, i = 0;
+      while (i < days.length) {
+        if (days[i].kozep_c != null && days[i].kozep_c >= limit) {
+          var j = i;
+          while (j + 1 < days.length && days[j + 1].kozep_c != null && days[j + 1].kozep_c >= limit) j++;
+          if (!best || j - i + 1 > best.len) best = { start: i, len: j - i + 1 };
+          i = j + 1;
+        } else i++;
+      }
+      return best;
+    }
+    var r27 = run(27), r25 = run(25);
+    if (r27 && r27.len >= 3) return { fokozat: 3, nap: days[r27.start], hossz: r27.len };
+    if (r25 && r25.len >= 3) return { fokozat: 2, nap: days[r25.start], hossz: r25.len };
+    if (r25) return { fokozat: 1, nap: days[r25.start], hossz: r25.len };
+    return null;
+  }
+  var NNK_TXT = { 1: "figyelmeztető jelzés", 2: "riasztás", 3: "hőségriadó" };
+
+  // tiszta függvény: a küszöbök (th) alapján a riasztások listája, súlyosság szerint rendezve (üres, ha nincs)
+  function computeAlerts(d, th) {
+    th = th || TH;
     var out = [], now = d.most || {}, days = d.napok || [], hours = d.orak || [];
     var thunder = null, heavy = null;
     hours.forEach(function (h) {
       if (h.kod >= 95 && (!thunder || h.kod > thunder.kod)) thunder = h;
-      if ((h.csapadek_mm || 0) >= 4 && (!heavy || h.csapadek_mm > heavy.csapadek_mm)) heavy = h;
+      if ((h.csapadek_mm || 0) >= th.rainHourWarn && (!heavy || h.csapadek_mm > heavy.csapadek_mm)) heavy = h;
     });
     if (thunder) out.push([thunder.kod >= 96 ? "crit" : "warn", "Zivatar", wxText(thunder.kod), hhmm(thunder.ido) + " körül"]);
-    if (heavy) out.push([heavy.csapadek_mm >= 10 ? "crit" : "warn", "Heves eső", "óránként " + num(heavy.csapadek_mm, 1) + " mm", hhmm(heavy.ido) + " körül"]);
-    if (now.szellokes_beaufort >= 6) {
-      out.push([now.szellokes_beaufort >= 8 ? "crit" : "warn", "Széllökés",
+    if (heavy) out.push([heavy.csapadek_mm >= th.rainHourCrit ? "crit" : "warn", "Heves eső", "óránként " + num(heavy.csapadek_mm, 1) + " mm", hhmm(heavy.ido) + " körül"]);
+    if (now.szellokes_beaufort >= th.gustNowWarn) {
+      out.push([now.szellokes_beaufort >= th.gustNowCrit ? "crit" : "warn", "Széllökés",
         num(now.szellokes_kmh) + " km/h — " + now.szellokes_beaufort + " Beaufort, " + (now.szel_irany || "") + " irányból", "most"]);
     }
     var fire = d.tuzveszely;
@@ -1024,13 +1181,28 @@
       out.push([fire.fokozat >= 4 ? "crit" : "warn", "Tűzveszély",
         fire.cimke + " fokozat (" + fire.fokozat + "/5), " + (d.csapadekmentes_napok || 0) + " csapadékmentes nap", "most"]);
     }
+    var air = d.levego;
+    if (air && air.aqi != null && air.aqi >= 60) {
+      out.push([air.aqi >= 80 ? "crit" : "warn", "Levegőminőség", aqiLevel(air.aqi).txt + " (EAQI " + Math.round(air.aqi) + ")", "most"]);
+    }
+    var nnk = nnkHeat(days.slice(0, 5));
+    if (nnk) {
+      out.push([nnk.fokozat >= 2 ? "crit" : "warn", "Hőségriasztás",
+        nnk.fokozat + ". fokozat (" + NNK_TXT[nnk.fokozat] + "): napi közép " + num(nnk.nap.kozep_c, 1) + " °C" +
+        (nnk.hossz > 1 ? ", " + nnk.hossz + " napon át" : ""), dayName(nnk.nap.datum)]);
+    }
     days.slice(0, 5).forEach(function (day, di) {
       if (di > 0 && day.kod >= 95) out.push([day.kod >= 96 ? "crit" : "warn", "Zivatar", wxText(day.kod), dayName(day.datum)]);
-      if (day.csapadek_mm >= 8) out.push([day.csapadek_mm >= 15 ? "crit" : "warn", "Csapadék", num(day.csapadek_mm, 1) + " mm várható", dayName(day.datum)]);
-      if (day.szellokes_max_kmh >= 62) out.push([day.szellokes_max_kmh >= 75 ? "crit" : "warn", "Viharos szél", "lökésmaximum " + num(day.szellokes_max_kmh) + " km/h", dayName(day.datum)]);
-      if (day.max_c >= 30) out.push([day.max_c >= 34 ? "crit" : "warn", "Hőség", "napi maximum " + num(day.max_c, 1) + " °C", dayName(day.datum)]);
+      if (day.csapadek_mm >= th.rainDayWarn) out.push([day.csapadek_mm >= th.rainDayCrit ? "crit" : "warn", "Csapadék", num(day.csapadek_mm, 1) + " mm várható", dayName(day.datum)]);
+      if (day.szellokes_max_kmh >= th.gustDayWarn) out.push([day.szellokes_max_kmh >= th.gustDayCrit ? "crit" : "warn", "Viharos szél", "lökésmaximum " + num(day.szellokes_max_kmh) + " km/h", dayName(day.datum)]);
+      // ha az országos hőségriasztás már jelzi a hőséget, a napi maximum csak a súlyos esetben ad külön sort
+      if (day.max_c >= th.heatWarn && (day.max_c >= th.heatCrit || !nnk)) out.push([day.max_c >= th.heatCrit ? "crit" : "warn", "Hőség", "napi maximum " + num(day.max_c, 1) + " °C", dayName(day.datum)]);
       if (day.max_c <= 0) out.push([day.max_c <= -5 ? "crit" : "warn", "Fagy", "a maximum is " + num(day.max_c, 1) + " °C", dayName(day.datum)]);
-      if (day.uv_max >= 6) out.push([day.uv_max >= 8 ? "crit" : "warn", "UV-terhelés", "index " + num(day.uv_max, 1), dayName(day.datum)]);
+      var mon = +String(day.datum).slice(5, 7);
+      if (th.frostMin != null && mon >= 4 && mon <= 10 && day.min_c != null && day.min_c <= th.frostMin) {
+        out.push([day.min_c <= th.frostMin - 3 ? "crit" : "warn", "Fagyveszély", "a minimum " + num(day.min_c, 1) + " °C", dayName(day.datum)]);
+      }
+      if (day.uv_max >= th.uvWarn) out.push([day.uv_max >= th.uvCrit ? "crit" : "warn", "UV-terhelés", "index " + num(day.uv_max, 1), dayName(day.datum)]);
     });
     out.sort(function (a, b) { return (a[0] === "crit" ? 0 : 1) - (b[0] === "crit" ? 0 : 1); });
     return out;
@@ -1125,6 +1297,7 @@
 
   function renderAll(d, stampMs) {
     lastData = d;
+    shownLabel = current && current.label;
     var now = d.most || {};
     renderPlace(d);
     renderAlerts(d);
@@ -1142,6 +1315,7 @@
     renderFire(d.tuzveszely);
     $("wx-ico").innerHTML = wxIcon(now.kod);
     $("wx-txt").textContent = wxText(now.kod);
+    renderAir(d.levego);
     renderDays(d.napok || []);
     renderTable(d.napok || []);
     renderRain(d.orak || []);
@@ -1156,17 +1330,19 @@
   /* ---------- error branching ---------- */
   function showError(err) {
     var code = (err && err.code) || "unknown";
-    setLive("err", "hiba");
+    setLive("err", code === "network_error" ? "offline" : "hiba");
+    var keep = lastStamp && current && shownLabel === current.label
+      ? "Az oldalon az utolsó sikeres adat látható (" + new Date(lastStamp).toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }) + ")." : "";
     if (code === "not_found") {
       notice("warn", "Nem található ilyen nevű hely",
         (err && err.message) || "Próbáld pontosabban, például: Szeged, Hungary.");
     } else if (code === "network_error") {
       notice("warn", "Nem sikerült elérni az Open-Meteo szolgáltatást",
-        "Ellenőrizd az internetkapcsolatot — az oldal a következő frissítéskor magától újrapróbálja.");
+        "Ellenőrizd az internetkapcsolatot — az oldal a következő frissítéskor magától újrapróbálja.", keep);
     } else if (code === "http_error") {
       notice("warn", "Az időjárás-szolgáltatás hibát jelzett",
         (err && err.message) || "Átmeneti hiba a lekérdezés közben.",
-        "Ez általában magától megoldódik — az oldal újrapróbálja.");
+        "Ez általában magától megoldódik — az oldal újrapróbálja." + (keep ? " " + keep : ""));
     } else {
       notice("warn", "Nem érkezett adat", (err && err.message) || "Ismeretlen hiba a lekérdezés közben.");
     }
@@ -1178,7 +1354,8 @@
     $("place-name").textContent = item.label;
     $("place-meta").textContent = "lekérdezés…";
     setLive("load", "lekérdezés");
-    renderWatchlist();
+    var c = cacheGet(item.label);
+    if (c) { renderAll(c.d, c.ms); setLive("load", "frissítés"); } else { renderWatchlist(); }
     renderOverview();
     runFetch(item);
   }
@@ -1193,15 +1370,20 @@
     geoPromise.then(function (geo) {
       var place = buildPlace(geo, item.label, item.lat != null ? { lat: item.lat, lon: item.lon } : null);
       if (!place) throw Object.assign(new Error("Nem található ilyen nevű hely."), { code: "not_found" });
-      return forecastFor(place.lat, place.lon).then(function (om) {
+      return Promise.all([forecastFor(place.lat, place.lon), airFor(place.lat, place.lon).catch(function () { return null; })]).then(function (r) {
+        var om = r[0];
         if (place.magassag_m == null && om.elevation != null) place.magassag_m = om.elevation;
-        return assemble(place, om);
+        var d = assemble(place, om);
+        d.levego = buildAir(r[1]);
+        return d;
       });
     }).then(function (d) {
       if (mySeq !== reqSeq) return; // a newer request has since started
       notice(null);
       setLive("ok", "élő");
-      renderAll(d, Date.now());
+      var nowMs = Date.now();
+      renderAll(d, nowMs);
+      cachePut(item.label, d, nowMs);
       refreshOverview();
       pollTimer = setTimeout(function () { if (current === item) runFetch(item); }, POLL_MS);
     }).catch(function (err) {
@@ -1255,6 +1437,19 @@
     this.textContent = open ? "Táblázat" : "Diagram";
   });
 
+  $("profile").addEventListener("change", function () {
+    profileKey = this.value; TH = PROFILES[profileKey];
+    try { localStorage.setItem("ugyelet.profil", profileKey); } catch (e) {}
+    renderRules(); renderOverview();
+    if (lastData) renderAlerts(lastData);
+  });
+  if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+  if (window.__UGYELET_TEST__) window.__UGYELET_TEST__({ computeAlerts: computeAlerts, nnkHeat: nnkHeat, PROFILES: PROFILES, aqiLevel: aqiLevel, buildAir: buildAir });
+
+  renderProfileSelect();
+  renderRules();
   renderWatchlist();
   renderDial(null);
   renderLadder(null);
