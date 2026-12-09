@@ -235,6 +235,18 @@
   details.panel > summary::-webkit-details-marker { display: none; }
   details.panel > summary h3 { margin: 0 0 12px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
   details.panel:not([open]) > summary h3 { margin-bottom: 0; }
+  /* push-értesítések */
+  .push { margin: 4px 0 14px; font-size: 13px; }
+  .push summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 13px; width: max-content; }
+  .push-state { color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .push-body { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 3px; padding: 12px 14px; margin-top: 8px; max-width: 620px; }
+  .push-body p { margin: 0 0 10px; color: var(--ink-2); }
+  .push-mode { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 10px; }
+  .push-mode span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .push-mode select { max-width: 100%; }
+  .push-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .push-body .push-msg:empty { display: none; }
+  .push-body .push-note { font-size: 12px; color: var(--muted); margin: 0; }
   /* hivatalos (HungaroMet / MeteoAlarm) figyelmeztetések */
   .official { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
   .off { background: var(--surface); border: 1px solid var(--line-soft); border-left: 4px solid var(--warn); border-radius: 3px; padding: 9px 12px; }
@@ -309,7 +321,7 @@
   .ov-card[data-sev="crit"] .ov-alert { color: var(--crit); }
 
   label.profile { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  select#profile { font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 8px 8px; }
+  select#profile, select#push-mode { font: inherit; font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 3px; padding: 8px 8px; }
   .air-card { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 18px; overflow: visible; }
   .air-card .k { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
   .air-card .v { font-size: 20px; }
@@ -391,6 +403,27 @@
     <span class="label">Áttekintés</span>
     <div class="ov-row" id="ov-row"></div>
   </section>
+
+  <details class="push" id="push">
+    <summary>Értesítések <span class="push-state" id="push-state"></span></summary>
+    <div class="push-body">
+      <p class="push-help">A figyelt helyekre küld jelzést akkor is, ha az oldal nincs megnyitva. A hivatalos (HungaroMet) figyelmeztetéseket 5 percen belül, a saját riasztásokat óránként nézi; este 10 és reggel 7 között csak a narancs és piros jelzés jön.</p>
+      <label class="push-mode"><span>Miről szóljon</span>
+        <select id="push-mode">
+          <option value="hivatalos">csak a hivatalos figyelmeztetésekről</option>
+          <option value="riasztas" selected>hivatalos + saját piros riasztás</option>
+          <option value="mind">hivatalos + minden saját jelzés</option>
+        </select>
+      </label>
+      <div class="push-actions">
+        <button type="button" class="primary" id="push-on">Bekapcsolás</button>
+        <button type="button" class="toggle" id="push-test" hidden>Próbaértesítés</button>
+        <button type="button" class="toggle" id="push-off" hidden>Kikapcsolás</button>
+      </div>
+      <p class="push-msg" id="push-msg" role="status"></p>
+      <p class="push-note">A szerverre csak a figyelt helyek neve és ~1 km-re kerekített koordinátája, a profil és a választott mód kerül; kikapcsoláskor törlődik.</p>
+    </div>
+  </details>
 
   <div id="place-line" class="place">
     <h2 id="place-name">Budapest</h2>
@@ -502,7 +535,7 @@
 (function () {
   "use strict";
   var L = window.UgyeletLogika;
-  var PAST_DAYS = L.PAST_DAYS, FORECAST_DAYS = L.FORECAST_DAYS, HOURS = L.HOURS, TL_HOURS = L.TL_HOURS, HU_DAY = L.HU_DAY, BF = L.BF, COMPASS = L.COMPASS, FIRE_LABEL = L.FIRE_LABEL, PROFILES = L.PROFILES, WX_TXT = L.WX_TXT, POLLEN = L.POLLEN, NNK_TXT = L.NNK_TXT, TL_ROWS = L.TL_ROWS, num = L.num, clamp01 = L.clamp01, beaufort = L.beaufort, wxText = L.wxText, hhmm = L.hhmm, compassDir = L.compassDir, aqiLevel = L.aqiLevel, pollenLevel = L.pollenLevel, buildAir = L.buildAir, buildNow = L.buildNow, todayIndex = L.todayIndex, buildDays = L.buildDays, buildPast = L.buildPast, drySpell = L.drySpell, hourStart = L.hourStart, buildTimeline = L.buildTimeline, buildHours = L.buildHours, fireDanger = L.fireDanger, assemble = L.assemble, runsText = L.runsText, timelineSummary = L.timelineSummary, uvWindow = L.uvWindow, uvText = L.uvText, rainNote = L.rainNote, dayName = L.dayName, nnkHeat = L.nnkHeat, timelineCells = L.timelineCells, firstTimelineAlert = L.firstTimelineAlert, computeAlerts = L.computeAlerts;
+  var FORECAST_QUERY = L.FORECAST_QUERY, PAST_DAYS = L.PAST_DAYS, FORECAST_DAYS = L.FORECAST_DAYS, HOURS = L.HOURS, TL_HOURS = L.TL_HOURS, HU_DAY = L.HU_DAY, BF = L.BF, COMPASS = L.COMPASS, FIRE_LABEL = L.FIRE_LABEL, PROFILES = L.PROFILES, WX_TXT = L.WX_TXT, POLLEN = L.POLLEN, NNK_TXT = L.NNK_TXT, TL_ROWS = L.TL_ROWS, num = L.num, clamp01 = L.clamp01, beaufort = L.beaufort, wxText = L.wxText, hhmm = L.hhmm, compassDir = L.compassDir, aqiLevel = L.aqiLevel, pollenLevel = L.pollenLevel, buildAir = L.buildAir, buildNow = L.buildNow, todayIndex = L.todayIndex, buildDays = L.buildDays, buildPast = L.buildPast, drySpell = L.drySpell, hourStart = L.hourStart, buildTimeline = L.buildTimeline, buildHours = L.buildHours, fireDanger = L.fireDanger, assemble = L.assemble, runsText = L.runsText, timelineSummary = L.timelineSummary, uvWindow = L.uvWindow, uvText = L.uvText, rainNote = L.rainNote, dayName = L.dayName, nnkHeat = L.nnkHeat, timelineCells = L.timelineCells, firstTimelineAlert = L.firstTimelineAlert, computeAlerts = L.computeAlerts;
 
   var GEO_URL = "https://geocoding-api.open-meteo.com/v1/search";
   var FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
@@ -546,7 +579,7 @@
       del.type = "button"; del.textContent = "×";
       del.setAttribute("aria-label", item.label + " törlése a figyelt helyekről");
       del.onclick = function () {
-        watchlist.splice(i, 1); saveList(watchlist); renderWatchlist();
+        watchlist.splice(i, 1); saveList(watchlist); renderWatchlist(); pushResync();
         ovData = ovData.filter(function (o) { return o.item !== item; }); renderOverview();
       };
       chip.appendChild(go); chip.appendChild(del);
@@ -563,7 +596,7 @@
       watchlist.forEach(function (w, i) { if (w.label === name) ex = i; });
       if (ex >= 0 && !current.geo) return;
       if (ex >= 0) watchlist[ex] = entry; else watchlist.push(entry);
-      saveList(watchlist); renderWatchlist(); refreshOverview();
+      saveList(watchlist); renderWatchlist(); refreshOverview(); pushResync();
     };
     box.appendChild(add);
   }
@@ -770,13 +803,7 @@
     return fetchJson(GEO_URL + "?" + qs({ name: name, count: 8, language: "hu", format: "json" }));
   }
   function forecastFor(lat, lon) {
-    return fetchJson(FORECAST_URL + "?" + qs({
-      latitude: lat, longitude: lon,
-      current: "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
-      hourly: "wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,precipitation_probability,weather_code,temperature_2m,apparent_temperature,uv_index,is_day",
-      daily: "weather_code,temperature_2m_max,temperature_2m_min,temperature_2m_mean,sunrise,sunset,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max",
-      timezone: "auto", past_days: PAST_DAYS, forecast_days: FORECAST_DAYS, wind_speed_unit: "kmh"
-    }));
+    return fetchJson(FORECAST_URL + "?" + qs(Object.assign({ latitude: lat, longitude: lon }, FORECAST_QUERY)));
   }
 
   function airFor(lat, lon) {
@@ -1373,6 +1400,101 @@
     });
   }
 
+  /* ---------- push-értesítések (ugyanaz a Worker; a feliratkozás a böngészőben, a beállítás a szerveren) ---------- */
+  var PUSH_BASE = OFFICIAL_URL.replace(/\/figyelmeztetesek$/, "");
+  var PUSH_KEY = "ugyelet.ertesites";
+  function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && /^https?:$/.test(location.protocol); }
+  function pushSaved() { try { return JSON.parse(localStorage.getItem(PUSH_KEY) || "null"); } catch (e) { return null; } }
+  function pushStore(v) { try { if (v) localStorage.setItem(PUSH_KEY, JSON.stringify(v)); else localStorage.removeItem(PUSH_KEY); } catch (e) {} }
+  function pushMsg(t) { $("push-msg").textContent = t || ""; }
+  function pushPost(path, body) {
+    return fetch(PUSH_BASE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || ("HTTP " + r.status)); return j; }); });
+  }
+  function keyBytes(b64) {
+    var s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4)), out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  // a figyelt helyek koordinátái (az áttekintés már feloldja és elmenti őket)
+  function pushPlaces() {
+    return Promise.all(watchlist.map(function (it) {
+      if (it.lat != null && it.lon != null) return { nev: it.label, lat: it.lat, lon: it.lon };
+      return geocode(it.place || it.label).then(function (g) {
+        var t = g && g.results && g.results[0];
+        if (!t) return null;
+        it.lat = t.latitude; it.lon = t.longitude;
+        return { nev: it.label, lat: it.lat, lon: it.lon };
+      }, function () { return null; });
+    })).then(function (list) {
+      saveList(watchlist);
+      return list.filter(Boolean);
+    });
+  }
+  function renderPush() {
+    var saved = pushSaved(), on = !!saved;
+    $("push-state").textContent = on ? "· bekapcsolva" : "";
+    $("push-on").textContent = on ? "Mentés" : "Bekapcsolás";
+    $("push-off").hidden = !on; $("push-test").hidden = !on;
+    if (saved && saved.mod) $("push-mode").value = saved.mod;
+    if (!pushSupported()) {
+      $("push-on").disabled = true;
+      pushMsg(/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone
+        ? "iPhone-on és iPaden csak a főképernyőre tett oldalról működik: Megosztás → Főképernyőhöz adás, majd onnan nyisd meg."
+        : "Ez a böngésző nem támogatja a push-értesítést.");
+    }
+  }
+  function pushSubscribe(quiet) {
+    var saved = pushSaved() || { id: (crypto.randomUUID ? crypto.randomUUID() : null) };
+    if (!saved.id) { pushMsg("Ez a böngésző nem támogatja a push-értesítést."); return Promise.resolve(); }
+    var mode = $("push-mode").value;
+    var perm = Notification.permission === "granted" ? Promise.resolve("granted") : Notification.requestPermission();
+    if (!quiet) pushMsg("Bekapcsolás…");
+    return perm.then(function (p) {
+      if (p !== "granted") throw new Error("Az értesítések engedélyezése nélkül nem működik (a böngésző beállításaiban módosítható).");
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) return sub;
+        return fetchJson(PUSH_BASE + "/vapid-public-key").then(function (k) {
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k.publicKey) });
+        });
+      });
+    }).then(function (sub) {
+      return pushPlaces().then(function (helyek) {
+        if (!helyek.length) throw new Error("Nincs figyelt hely, amelyre értesítést lehetne kérni.");
+        return pushPost("/feliratkozas", { id: saved.id, subscription: sub.toJSON(), helyek: helyek, profil: profileKey, mod: mode });
+      });
+    }).then(function () {
+      pushStore({ id: saved.id, mod: mode });
+      renderPush();
+      if (!quiet) pushMsg("Bekapcsolva: " + watchlist.map(function (w) { return w.label; }).join(", ") + ".");
+    }).catch(function (e) { if (!quiet) pushMsg(e.message); });
+  }
+  // figyelt hely vagy profil változásakor a szerveren is frissül
+  var pushSyncTimer = null;
+  function pushResync() {
+    if (!pushSaved() || !pushSupported() || Notification.permission !== "granted") return;
+    clearTimeout(pushSyncTimer);
+    pushSyncTimer = setTimeout(function () { pushSubscribe(true); }, 1500);
+  }
+  $("push-on").addEventListener("click", function () { pushSubscribe(false); });
+  $("push-off").addEventListener("click", function () {
+    var saved = pushSaved();
+    pushMsg("Kikapcsolás…");
+    (saved ? pushPost("/leiratkozas", { id: saved.id }).catch(function () {}) : Promise.resolve()).then(function () {
+      return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); })
+        .then(function (sub) { return sub && sub.unsubscribe(); }).catch(function () {});
+    }).then(function () { pushStore(null); renderPush(); pushMsg("Kikapcsolva."); });
+  });
+  $("push-test").addEventListener("click", function () {
+    var saved = pushSaved();
+    if (!saved) return;
+    pushMsg("Küldés…");
+    pushPost("/proba", { id: saved.id }).then(function () { pushMsg("Elküldve; pár másodpercen belül meg kell jelennie."); },
+      function (e) { pushMsg(e.message); });
+  });
+
   /* ---------- watchlist overview: one multi-location request ---------- */
   var ovData = [], ovSeq = 0;
   function renderOverview() {
@@ -1577,7 +1699,7 @@
   $("profile").addEventListener("change", function () {
     profileKey = this.value; TH = PROFILES[profileKey];
     try { localStorage.setItem("ugyelet.profil", profileKey); } catch (e) {}
-    renderRules(); renderOverview(); syncUrl();
+    renderRules(); renderOverview(); syncUrl(); pushResync();
     if (lastData) { renderAlerts(lastData); renderTimeline(lastData.idovonal || []); renderSun(lastData); renderCombo(lastData.idovonal || []); }
   });
   if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
@@ -1589,6 +1711,7 @@
   renderProfileSelect();
   renderRules();
   renderWatchlist();
+  renderPush();
   renderDial(null);
   renderLadder(null);
   document.getElementById("now-grid").classList.add("skeleton");

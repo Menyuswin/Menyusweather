@@ -3,3 +3,17 @@ main = "src/index.js"
 compatibility_date = "2026-01-01"
 workers_dev = true
 preview_urls = false
+
+# A feliratkozások (KV). Az id-t a "wrangler kv namespace create SUBS" adja telepítéskor.
+[[kv_namespaces]]
+binding = "SUBS"
+id = "HELYI-PROBA"
+
+# 5 percenként: hivatalos figyelmeztetések; óránként (a 0. percben) a saját riasztások is.
+[triggers]
+crons = ["*/5 * * * *"]
+
+# A titkos párja (VAPID_PRIVATE_KEY) "wrangler secret put"-tal kerül fel, helyben a .dev.vars-ból jön.
+[vars]
+VAPID_PUBLIC_KEY = "BKO_aXjqhG248_h7320C2p6M5UYR12_qqdu6cQOoAKTOpcY6krraUSSGGqIAxITUxk9Wr-QkJDw5Nnh5ePlq_do"
+VAPID_SUBJECT = "https://menyuswin.github.io/Menyusweather/"

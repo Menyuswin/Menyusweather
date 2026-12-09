@@ -10,6 +10,13 @@ tárhelyen ugyanúgy működik, mint korábban a Claude-artifact nézetben.
 
 ## Mit tud
 
+- **Hivatalos figyelmeztetések**: a HungaroMet érvényes figyelmeztetései a hely régiójára
+  (a MeteoAlarm közvetítésével, régiós bontásban), változatlan szöveggel, érvényességgel és
+  kiadási idővel; 5 percenként frissül. Magyarországon kívül nem jelenik meg.
+- **Push-értesítés** (opcionális): a figyelt helyekre akkor is szól, ha a lap nincs nyitva.
+  Választható, hogy csak a hivatalos figyelmeztetésekről, a saját piros riasztásokról is,
+  vagy minden saját jelzésről; este 10 és reggel 7 között csak a sürgős jelzés jön.
+  iPhone-on a főképernyőre tett lapról működik.
 - **Figyelmeztetés-sáv** a lap tetején, küszöbalapú riasztásokkal (lásd lentebb).
 - **Aktuális mérés**: hőmérséklet, hőérzet, páratartalom, csapadék, szél, széllökés.
 - **Széliránytű + Beaufort-létra**: a tartós szél (▲) és a lökés (◆) egy skálán.
@@ -73,9 +80,22 @@ A lap `fetch()`-csel közvetlenül két Open-Meteo végpontot hív, kliens oldal
   napi bontás, 72 órás óránkénti bontás, plusz 14 nap visszamenőleg a
   csapadékmentes napok sorozatának számításához (`past_days`).
 
-Nincs szerver, nincs fiók, nincs API-kulcs — az Open-Meteo ingyenes, nem
+Az időjárás-adathoz nincs szerver, nincs fiók, nincs API-kulcs — az Open-Meteo ingyenes, nem
 kereskedelmi használatra kulcs nélkül is elérhető, és CORS-fejléccel engedi a
 böngészőből induló hívásokat. A friss adat 15 percenként magától frissül.
+
+Egy kis Cloudflare Worker (`worker/`) két dolgot végez, amit a böngésző egyedül nem tud:
+
+- **Hivatalos figyelmeztetések**: a MeteoAlarm magyar hírfolyamának (nincs CORS-fejléce)
+  tömörített, régióra szűrt változata (`GET /figyelmeztetesek?lat&lon`). A régiót a
+  koordinátából a 2016-os NUTS2-határok adják (© EuroGeographics). A MeteoAlarm
+  feltételei szerint a szöveg változatlan, a kiadás ideje és a HungaroMet neve látszik,
+  a láblécben ott a késésről szóló nyilatkozat, és a frissítés 10 percen belül megtörténik.
+- **Push-értesítés**: feliratkozás (`/feliratkozas`, `/leiratkozas`, `/proba`), a
+  beállítás Cloudflare KV-ben. Ütemezett futás 5 percenként (hivatalos figyelmeztetések),
+  óránként a saját riasztások is, ugyanazzal a logikával, mint a lap (`ugyelet-logika.js`).
+  A szerverre csak a figyelt helyek neve, ~1 km-re kerekített koordinátája, a profil és a
+  mód kerül. A saját helyzet koordinátája nem.
 
 A tűzveszély-index ennek az oldalnak a saját, egyszerűsített becslése
 (hőmérséklet, szél, páratartalom, csapadékmentes napok súlyozott átlaga) —
@@ -94,13 +114,17 @@ Ugyanígy működik GitHub Pages-ről vagy bármilyen statikus tárhelyről — 
 
 ## Fájlok
 
-    index.html             a teljes alkalmazás — stílus, jelölés és logika egy fájlban
+    index.html             a felület — stílus, jelölés, rajzolás, kezelés
+    ugyelet-logika.js      közös logika (adat-összeállítás, riasztási szabályok); a lap és a Worker is ezt használja
     manifest.webmanifest   telepíthetőség (PWA)
     sw.js                  service worker: csak a saját fájlokat tárolja, offline tartalék
     icon.svg, icon-*.png   alkalmazásikon
     tests/riasztas.test.js a riasztási logika tesztjei: node tests/riasztas.test.js
+    worker/                Cloudflare Worker: hivatalos figyelmeztetések és push
+                           (tesztek: node --test worker/test/*.test.js;
+                           helyben: cd worker && npx wrangler dev --test-scheduled)
     README.md              ez a leírás
 
-Nincs build-lépés és nincs függősége: az egyetlen külső erőforrás a Google Fonts
+A laphoz nincs build-lépés és nincs függőség: az egyetlen külső erőforrás a Google Fonts
 (IBM Plex Sans / Sans Condensed / Mono) és az Open-Meteo API-k (előrejelzés,
 geokódolás, levegőminőség).
